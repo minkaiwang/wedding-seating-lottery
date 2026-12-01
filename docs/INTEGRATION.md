@@ -29,7 +29,7 @@ log-lottery 侧 `addOtherInfo()` 会补充 `id`（uuid）、`isWin`、`prizeId` 
 
 抽奖端通过 `allowedWeddingSeatingOrigins()` 校验 `postMessage` 的 `e.origin`（`log-lottery/src/utils/weddingSeatingOrigins.ts`）。
 
-- **默认** 含 `http://localhost:3000`（及 3001、3002）、`127.0.0.1` 同源、上游 pearl Vercel 演示域。
+- **默认** 仅含本地开发来源 `http://localhost:3000`（及 3001、3002）与 `127.0.0.1` 同端口（已移除上游演示域，避免第三方站点越权通信）。
 - **`VITE_WEDDING_SEATING_ORIGINS`**（逗号分隔）**追加**到默认列表，不会替换默认值。
 - 生产环境 **必须** 配置你的排座站点 HTTPS origin（可保留 localhost 便于本地联调）。
 

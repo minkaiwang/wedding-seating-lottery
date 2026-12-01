@@ -30,7 +30,7 @@ Includes but not limited to:
 - **React** — MIT
 - **Prisma** — Apache-2.0
 - **@dnd-kit** — MIT
-- **jose**, **bcryptjs**, **xlsx**, **jspdf**, **html2canvas** — see each package on npm
+- **jose**, **bcryptjs**, **xlsx** — see each package on npm
 
 ## log-lottery (`log-lottery/package.json`)
 
@@ -72,3 +72,16 @@ Other images, fonts, and visual media inherited from upstream snapshots may not
 have a separate asset-level rights manifest. The software licenses listed above
 do not independently establish third-party image, trademark, or personality
 rights; verify or replace those assets when your deployment requires it.
+
+## Bundled Web Fonts
+
+The following open-source Simplified Chinese web fonts are bundled (compressed as
+WOFF2) for wedding headings, printed seating charts, and lottery stage titles:
+
+| Font | Family / File | License | Source / Attribution |
+|------|---------------|---------|----------------------|
+| **Source Han Serif CN (SemiBold)** | `SourceHanSerifCN-SemiBold.woff2` (GB2312 + extended Latin/punctuation subset) | SIL Open Font License 1.1 (OFL-1.1) | Adobe / Google ([adobe-fonts/source-han-serif](https://github.com/adobe-fonts/source-han-serif)) |
+| **Zhi Mang Xing (钟齐志莽行书)** | `ZhiMangXing-Regular.woff2` | SIL Open Font License 1.1 (OFL-1.1) | The ZhiMangXing Project Authors ([googlefonts/zhimangxing](https://github.com/googlefonts/zhimangxing)) |
+
+Both fonts are free for commercial and open-source redistribution under the terms
+of the SIL Open Font License 1.1 (`http://scripts.sil.org/OFL`).

@@ -1,404 +1,345 @@
-# 💒 WeddingSeats — 婚礼排座与抽奖整合
+<div align="center">
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Node >=24](https://img.shields.io/badge/node-%3E%3D24-brightgreen)](package.json)
-[![Next.js 15](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org/)
+<img src="public/icon.svg" alt="WeddingSeats Icon" width="76" height="76" />
 
-面向婚礼场景的 **座位编排** 与 **抽奖（log-lottery）** 一体化工具链。本仓库是 **整合层（缝合工）**：在两位优秀开源作者的作品之上，做婚礼现场的导出、导入、实时同步与可选云端备份。
+# 💒 WeddingSeats × log-lottery
 
-**English:** Integration fork — **wedding seating planner** + **log-lottery** with Excel export, `postMessage` bridge, and optional live sync. Local-first; optional cloud when you self-host the API.
+### 面向婚礼现场的一体化「宾客排座」与「3D 大屏抽奖」开源整合工具链
+
+**Local-First 隐私优先 · 拖拽排桌 · 内置免费商用婚礼中文字体 · 三种双端联动 · 可选云端同步**
+
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-e11d48?style=flat-square" alt="License: MIT" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/Node-%3E%3D24-16a34a?style=flat-square&logo=node.js&logoColor=white" alt="Node >=24" /></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-15-111827?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 15" /></a>
+  <a href="log-lottery/package.json"><img src="https://img.shields.io/badge/Vue%203-Three.js-10b981?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3 + Three.js" /></a>
+  <a href="THIRD_PARTY_NOTICES.md"><img src="https://img.shields.io/badge/Fonts-SIL%20OFL%201.1-d97706?style=flat-square" alt="SIL OFL 1.1 Fonts" /></a>
+</p>
+
+<p>
+  <a href="#-界面预览">界面预览</a> ·
+  <a href="#-核心亮点">核心亮点</a> ·
+  <a href="#-5-分钟快速开始">快速开始</a> ·
+  <a href="#-排座--抽奖三种联动方式">双端联动</a> ·
+  <a href="#-婚礼当天实战清单">现场实战</a> ·
+  <a href="#-文档导航">文档索引</a> ·
+  <a href="#-致谢--acknowledgments">致谢上游</a>
+</p>
+
+</div>
+
+> **English:** An open-source **wedding seating planner + 3D lottery** integration stack built on top of [ajdincatic/wedding-seats](https://github.com/ajdincatic/wedding-seats) and [LOG1997/log-lottery](https://github.com/LOG1997/log-lottery). Features local-first browser storage, built-in SIL OFL 1.1 Chinese wedding typography, Excel / one-click `postMessage` bridge / hidden-iframe live sync, and optional self-hosted cloud sync.
 
 ---
 
-## 致谢 / Acknowledgments
+> [!IMPORTANT]
+> **开源致谢声明**：本仓库定位为 **整合层（Integration Stack）**——排座交互核心来自 [Ajdin Catic · wedding-seats](https://github.com/ajdincatic/wedding-seats)，3D 抽奖与大屏核心来自 [LOG1997 · log-lottery](https://github.com/LOG1997/log-lottery)。我们主要维护两者的数据格式规范、桥接/实时同步协议、内置婚礼字体、安全加固与现场部署文档。完整署名与许可边界见 [致谢章节](#-致谢--acknowledgments) 与 [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md)。
 
-**本仓库的核心能力来自上游开源项目，我们在此向原作者致以诚挚感谢。** 排座界面与拖拽体验、抽奖 3D 与大屏逻辑，均非本仓库从零编写；我们主要维护两者之间的数据格式、桥接协议、现场文档与部署示例。使用或 Fork 本仓库时，请同时了解并支持下列作者。
+> [!TIP]
+> **Fork / 自用第一步**：开源版默认使用占位名「示例新人」。请先修改 [`src/lib/brand.ts`](src/lib/brand.ts) 与 [`log-lottery/src/constant/brand.ts`](log-lottery/src/constant/brand.ts) 为自己的新人姓名；若本地热更新后顶栏仍显示旧名，执行 `npm run clean:next` 并重启即可。
 
-### 婚礼排座 — [Ajdin Catic](https://github.com/ajdincatic) · [wedding-seats](https://github.com/ajdincatic/wedding-seats)
+---
 
-感谢 **Ajdin** 开源了优雅好用的婚礼排座工具（Next.js、拖拽排桌、多语言、PDF/CSV 导出等）。我们在此基础上扩展了云端同步、宾客 Excel 导入预览，以及与抽奖系统的联动。
+## 🖼️ 界面预览
 
-| | |
+> 以下全部为生产构建实拍截图（**纯虚构演示数据**，无任何真实宾客信息），已实装 **思源宋体 SemiBold** 与 **钟齐志莽行书** 两款免费商用中文字体。
+
+### 1. 婚礼排座系统（Next.js 15）
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/home.png" alt="排座首页" /><br />
+      <strong>排座首页</strong><br />
+      <sub>思源宋体典雅主视觉 · 暖粉香槟主题 · 六国语言切换</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/guests.png" alt="宾客管理与实时同步" /><br />
+      <strong>宾客管理 & 实时同步开关</strong><br />
+      <sub>支持 Excel/CSV 预览导入 · 批量重命名标签 · 后台同步至抽奖</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/seating.png" alt="拖拽排座与智能分桌" /><br />
+      <strong>拖拽排座 & 一键智能分桌</strong><br />
+      <sub>左名单右桌台实时拖拽 · 超员高亮预警 · Ctrl+Z/Y 撤销重做</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/preview.png" alt="预览与多格式导出" /><br />
+      <strong>总览预览 & 多格式导出</strong><br />
+      <sub>一键打印 PDF · 带 BOM 中文防乱码 CSV · JSON 备份 · 一键推送抽奖</sub>
+    </td>
+  </tr>
+</table>
+
+### 2. 婚礼 3D 抽奖大屏（内置 `log-lottery`）
+
+<table>
+  <tr>
+    <td align="center" width="58%">
+      <img src="docs/screenshots/lottery-home.png" alt="3D 婚礼抽奖大屏" /><br />
+      <strong>3D 球体抽奖大屏</strong><br />
+      <sub>宾客姓名、桌号与标签自动同步上屏 · 思源宋体喜庆主标题 · 纯合成内置音效</sub>
+    </td>
+    <td align="center" width="42%">
+      <img src="docs/screenshots/lottery-fonts.png" alt="内置婚礼中文字体选择" /><br />
+      <strong>免安装内置婚礼字体</strong><br />
+      <sub>无需浏览器本机字体权限，直接下拉切换「思源宋体 / 钟齐志莽行书」</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## ✨ 核心亮点
+
+| 能力维度 | 特点与现场价值 |
 |---|---|
-| **官网 / 演示** | [weddingseats.app](https://weddingseats.app) · [Vercel 演示](https://wedding-seating-plan-pearl.vercel.app/) |
-| **许可** | MIT |
-| **支持原作者** | [Buy Me a Coffee — ajdin70230](https://buymeacoffee.com/ajdin70230) |
-
-排座核心体验相关的 Issue / 功能请求，请优先向 **[ajdincatic/wedding-seats](https://github.com/ajdincatic/wedding-seats)** 反馈。
-
-### 婚礼 / 年会抽奖 — [LOG1997](https://github.com/LOG1997) · [log-lottery](https://github.com/LOG1997/log-lottery)
-
-感谢 **LOG1997** 开源了成熟的 Vue 3 + Three.js 抽奖系统（奖项配置、3D 球体、IndexedDB 名单、现场大屏等）。我们在 `log-lottery/` 内维护与排座对接的补丁（一键导入、实时合并同步、抽奖端删人不被覆盖等）。
-
-| | |
-|---|---|
-| **仓库** | [github.com/LOG1997/log-lottery](https://github.com/LOG1997/log-lottery) |
-| **许可** | MIT · 默认 dev 端口 **6719**，路径 `/log-lottery/` |
-
-抽奖核心（3D、抽奖流程、奖项 UI、音乐管理功能）的 Issue / PR，请优先向 **[LOG1997/log-lottery](https://github.com/LOG1997/log-lottery)** 提交；本仓库生成的内置提示音及排座联动补丁除外。
-
-### 本仓库的定位
-
-我们仅是 **整合与现场定制**，**核心功劳与版权归属上述作者**。完整署名、引用示例、商标说明与第三方许可见 **[ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md)** · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-**English (short):** Seating from [ajdincatic/wedding-seats](https://github.com/ajdincatic/wedding-seats); lottery from [LOG1997/log-lottery](https://github.com/LOG1997/log-lottery); integration layer here. Please star and support the upstream projects.
-
----
-| 文档 | 说明 |
-|------|------|
-| [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) | **完整致谢**（引用格式、商标、整合范围 — 文首为摘要） |
-| [docs/USAGE.md](docs/USAGE.md) | **使用指南**（现场流程、三种联动方式） |
-| [docs/PRIVACY-CHECKLIST.md](docs/PRIVACY-CHECKLIST.md) | **开源前隐私检查**（勿提交宾客名单与密钥） |
-| [docs/GITHUB-PUBLISH.md](docs/GITHUB-PUBLISH.md) | **首次推送到 GitHub**（remote、log-lottery、CI） |
-| [docs/INTEGRATION.md](docs/INTEGRATION.md) | 排座 ↔ 抽奖 `postMessage` 协议 |
-| [SECURITY.md](SECURITY.md) | 安全报告、部署与 `/sync` 模型 |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献与 Issue 该发哪个仓库 |
-| [ROADMAP.md](ROADMAP.md) | 后续规划 |
-
-**Fork 后请先改：** `src/lib/brand.ts` 与 `log-lottery/src/constant/brand.ts` 中的新人姓名（开源默认为「示例新人」）。
-
-**上游在线演示（排座）：** [weddingseats.app](https://weddingseats.app) · [上游 Vercel 演示](https://wedding-seating-plan-pearl.vercel.app/)
+| 🔒 **Local-First 隐私优先** | 排座存浏览器 `localStorage`，抽奖存浏览器 `IndexedDB`，无需注册、数据默认不离本机；支持随时导出 JSON 离线备份与一键恢复。 |
+| 🖋️ **内置免费商用婚礼字体** | 内置 **思源宋体 SemiBold**（`1.97 MB` WOFF2）与 **钟齐志莽行书**（`2.19 MB` WOFF2），均采用 **SIL OFL 1.1** 开源许可，开箱自带中式婚典质感且商用/开源零版权风险。 |
+| 🏮 **中式婚宴细节打磨** | 中文界面快捷建桌与自动排列支持 **自动跳过含 4 桌号**（`1、2、3、5…`）；自动排布 **保留「主桌 / VIP」等自定义桌名**；CSV 导出自动带 UTF-8 BOM（Windows 中文 Excel 双击不乱码）并防公式注入。 |
+| 🔄 **三模式无缝对接抽奖** | 支持 **Excel 手动导入**、**弹窗一键 Bridge 全量替换**、**隐藏 iframe 实时合并同步**；实时同步保留抽奖端已中奖记录，并记住抽奖端删除的未到场宾客（不会自动恢复）。 |
+| 🛡️ **事务持久化与安全基线** | 抽奖端采用 Dexie 原子事务写入与冷启动 Hydration 等待保护，防并发丢名单/清中奖；双端严格校验 `postMessage` 来源 `origin` 与窗口身份 `source`；默认不连接外部音乐或弹幕服务。 |
+| ☁️ **可选自托管云同步** | 如需多设备协作，配置 `DATABASE_URL` + `JWT_SECRET` 即可启用 `/sync`（Prisma + JWT + 内存登录限流），不配置时纯前端离线照常运行。 |
 
 ---
 
-## 界面预览
-
-本地开发（`npm run dev:stack`）下的界面示例；开源默认品牌为「示例新人」，Fork 后请改 `brand.ts`。
-
-| 首页 | 宾客管理 |
-|:---:|:---:|
-| ![排座首页](docs/screenshots/home.png) | ![宾客页](docs/screenshots/guests.png) |
-| 排座 | 预览与导出 |
-| ![排座页](docs/screenshots/seating.png) | ![预览导出](docs/screenshots/preview.png) |
-
-**抽奖（log-lottery）主页：**
-
-![抽奖主页](docs/screenshots/lottery-home.png)
-
-**截图说明：** 图片仅用于展示本地开发栈的基础界面与空示例数据，不代表线上部署、功能验收或真实宾客名单。发布前请先检查图片中无私人照片、姓名或联系方式；若需更新，请在 `dev:stack` 运行时执行 `npm run screenshots:readme`，并人工确认生成结果后再替换。
-
----
-
-## 目录
-
-- [致谢 / Acknowledgments](#致谢--acknowledgments)
-- [架构速写](#架构速写)
-- [界面预览](#界面预览)
-- [开源与隐私](#开源与隐私)
-- [本地数据、跨浏览器与备份](#本地数据跨浏览器与备份)
-- [婚礼或正式发布前自检](#婚礼或正式发布前自检)
-- [快速开始](#快速开始)
-- [功能概览](#功能概览)
-- [与抽奖联动](#与抽奖联动)
-- [排座 ↔ 抽奖 逻辑说明](#排座--抽奖-逻辑说明)
-- [可选云端 API](#可选云端-api)
-- [仓库布局与内置 log-lottery](#仓库布局与内置-log-lottery)
-- [环境变量](#环境变量)
-- [常用脚本](#常用脚本)
-- [构建、校验与 CI](#构建校验与-ci)
-- [部署提示](#部署提示)
-- [常见问题](#常见问题)
-- [品牌化](#品牌化)
-- [License](#license)
-
----
-
-## 开源与隐私
-
-本仓库面向 **公开开源**。上传 GitHub 前请完整阅读 **[docs/PRIVACY-CHECKLIST.md](docs/PRIVACY-CHECKLIST.md)**：
-
-- **勿提交** `.env`、`prisma/dev.db`、含真实宾客的 JSON / Excel / CSV
-- **勿提交** 婚礼私人照片、抽奖自定义媒体（`log-lottery/images`、`videos` 等）
-- 抽奖端默认不连接上游远程音乐或公共弹幕服务器；当前内置提示音由本仓库生成脚本使用纯合成波形制作，不含录音或采样音乐。用户另行上传的音乐及配置的服务地址，其使用与分发授权仍由使用者自行确认
-- 修改 **`src/lib/brand.ts`** 后若界面仍显示旧姓名，执行 `npm run clean:next` 并 **重启** `npm run dev`（旧字符串会留在 `.next` 缓存里）
-- 若 Git 历史中曾误提交隐私，需清理历史后再 `push`（见隐私清单）
-
-版权与上游署名见 [LICENSE](LICENSE)、[ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-推送前执行：`npm run check:publish` → `npm run verify:stack` → 按 [docs/GITHUB-PUBLISH.md](docs/GITHUB-PUBLISH.md) 操作。
-
----
-
-## 架构速写
+## 🏗️ 系统架构与双端通信流程
 
 ```mermaid
 flowchart LR
-  subgraph browser [浏览器]
-    UI[Next.js 前端]
-    LS[(localStorage 方案)]
+  subgraph browser["🖥️ 浏览器本地（Local-First）"]
+    UI["排座前端\nNext.js 15 (:3000)"]
+    LS[("localStorage\n排座方案")]
+    LL["抽奖大屏\nlog-lottery (:6719)"]
+    IDB[("IndexedDB\n名单与中奖记录")]
+    UI <--> LS
+    LL <--> IDB
+    UI <-->|"Excel / Bridge 弹窗 / 隐藏 iframe 实时同步"| LL
   end
-  subgraph lottery [抽奖 optional]
-    LL[log-lottery]
+
+  subgraph cloud["☁️ 可选云端同步（自托管）"]
+    API["Next.js API Routes\n/api/auth/* · /api/plan"]
+    DB[("Prisma DB\nSQLite / PostgreSQL")]
+    API <--> DB
   end
-  subgraph cloud [服务端 optional]
-    API[Route Handlers /api]
-    DB[(Prisma DB)]
-  end
-  UI --- LS
-  UI <-->|postMessage / Excel| LL
-  UI --> API
-  API --> DB
+
+  UI -. "可选：配置 DATABASE_URL 后启用 /sync" .-> API
 ```
 
-- **默认：** 排桌数据在访客浏览器本地，无需后端即可使用。
-- **可选：** `DATABASE_URL` + `/api/*` 实现登录与方案云同步；抽奖仍为独立站点或同域路径下的 `log-lottery`。
-
----
-
-## 本地数据、跨浏览器与备份
-
-### 排座（本应用）
-
-- 方案保存在当前浏览器的 **`localStorage`** 中（按 **网站 origin** 区分，例如 `http://localhost:3000` 与线上域名各是一份数据）。
-- **不同浏览器之间数据不互通**：Chrome 里的名单不会自动出现在 Edge / Firefox / Safari；**手机与电脑也不是同一份**。
-- **同一浏览器**内，只要未清除站点数据、未长期使用无痕模式覆盖原配置，一般会持续保留。
-
-### 抽奖（log-lottery）
-
-- 人员名单通常保存在抽奖页使用的 **浏览器本地存储**（如 IndexedDB），同样是 **按浏览器、按访问地址** 隔离；在 A 浏览器导入的名单，**不会自动**出现在 B 浏览器，需在对应环境下 **重新导入**（或使用你们自行实现的同步方式）。
-
-### 如何避免「换浏览器 / 换电脑后什么都没有」
-
-1. **习惯**：排座与抽奖尽量固定 **同一浏览器**、**同一站点地址**（本地开发始终用同一端口与协议）。
-2. **备份**：在预览页定期 **导出 JSON**，保存到网盘或 U 盘；需要时在预览页 **导入 JSON** 即可恢复整份方案。
-3. **换电脑或必须换浏览器**：先导出 JSON（或导出抽奖用 Excel），在新环境 **导入后再继续**。
-4. **多台设备看到同一份排座**：需启用 **云端同步**（见下文「功能概览 → 云端同步（可选）」）：配置数据库、`/sync` 登录后拉取/推送；若不部署服务端，则只能靠 **文件导出 / 导入** 搬家。
-
-**English:** Seating data lives in **per-browser `localStorage`** (not shared across browsers or devices). Lottery lists are typically **per-browser** too. Use **JSON export/import** on the Preview page for backups and migrations; use **`/sync`** only when you host the API and database.
-
----
-
-## 婚礼或正式发布前自检
-
-建议在活动或上线前 **按实际使用的电脑与浏览器** 走通一遍（可与真实数据脱敏后的测试表）：
-
-| 步骤 | 说明 |
-|------|------|
-| 1. 排座 | 导入宾客 → 排桌 → 预览检查名单与桌号 |
-| 2. 备份 | 预览页 **导出 JSON**，保存到网盘/U 盘；再 **导入 JSON** 试恢复 |
-| 3. 抽奖名单 | 预览页导出 **抽奖用 Excel**，在 **婚礼当天同一浏览器** 的抽奖系统内导入；或直接验证一键导入 / 实时同步（若已启用） |
-| 4. 抽奖彩排 | 打开抽奖主页面试抽一轮，确认人数与显示正常 |
-| 5. 云端同步（若使用） | 另一设备登录 `/sync`，确认拉取与本地一致 |
-
-本地开发可执行 `npm run verify`；含 `log-lottery` 子项目时执行 `npm run verify:stack`。
-
----
-
-## 快速开始
-
-### 仅排座（无 `log-lottery/` 时）
-
-```bash
-npm ci
-cp .env.example .env    # Windows: Copy-Item .env.example .env
-npm run dev
-```
-
-浏览器打开 [http://localhost:3000](http://localhost:3000)。若暂不使用云端同步，`.env` 可保持占位；需要 `/sync` 时再配置数据库与 `JWT_SECRET`（见「环境变量」）。首次启用云端：`npm run db:init`。
-
-### 排座 + 抽奖（推荐）
-
-本 fork 已内置 **`log-lottery/`**。完整本地栈：
-
-```bash
-npm ci
-npm ci --prefix log-lottery
-cp .env.example .env
-# 可选: Copy-Item log-lottery/.env.example log-lottery/.env
-npm run dev:stack
-```
-
-| 服务 | 默认地址 |
-|------|----------|
-| 排座 | http://localhost:3000 |
-| 抽奖 | http://localhost:6719/log-lottery/home |
-
-`dev:stack` 使用 `concurrently` 并行启动 Next.js 与 Vite；抽奖 **strictPort: true**，6719 被占用时会失败而非静默换端口。
-
-**Node：** 根项目与抽奖子项目均要求 **≥ 24**；CI 使用 Node 24。
-
-**上游 log-lottery 说明：** 子目录上游包管理器为 pnpm；本仓库 CI 与文档以 **npm + `log-lottery/package-lock.json`** 为准。
-
----
-
-## 功能概览
-
-### 排座（根目录 Next.js 应用）
-
-- 宾客拖拽到圆桌 / 长桌，标签与分组
-- 按分组智能落座、场地平面预览
-- 导出 PDF、CSV、JSON；导出符合抽奖导入列规范的 Excel
-- 多语言界面
-- 默认 **localStorage**，无需注册即可使用
-
-### 云端同步（可选）
-
-Prisma + SQLite（可换数据库）保存方案副本；`/sync` 支持登录后与本地比对、拉取 / 推送。
-
-- 开发环境默认管理员：**`admin`** / seed 密码 **`88888888`**（未设 `ADMIN_PASSWORD` 时）。生产环境 seed 会拒绝默认或少于 12 字符的密码，必须先设置强 **`ADMIN_PASSWORD`**。
-- 详见 `.env.example` 与 `npm run db:init`；安全模型见 [SECURITY.md](SECURITY.md)
-
----
-
-## 与抽奖联动
-
-在存在 **`log-lottery/`** 的前提下，排座侧支持：
-
-| 方式 | 说明 |
-|------|------|
-| **导出 Excel** | 列含 `uid`, `plannerGuestId`, `name`, `department`, `identity`；在抽奖端文件导入（全量替换） |
-| **预览页一键导入** | `postMessage` bridge 弹窗；`/preview?lottery=1` 可自动触发 |
-| **宾客页实时同步** | 隐藏 iframe 合并推送；抽奖端单独删除的未到场宾客 **不会恢复** |
-
-生产环境请将 **`NEXT_PUBLIC_LOTTERY_IMPORT_URL`** 设为线上抽奖「人员名单」页完整 URL；抽奖端配置 **`VITE_WEDDING_SEATING_ORIGINS`** 含排座 HTTPS origin（与默认值 **合并**）。详见 [docs/INTEGRATION.md](docs/INTEGRATION.md)。
-
----
-
-## 排座 ↔ 抽奖 逻辑说明
+<details>
+<summary><strong>📐 查看双端 postMessage 握手与同步时序图（点击展开）</strong></summary>
 
 ```mermaid
 sequenceDiagram
-  participant S as 排座 Next.js
-  participant L as log-lottery
-  Note over S,L: 一键导入 Bridge（全量）
-  S->>L: window.open(?bridge=1&from=origin)
-  L->>S: LOG_LOTTERY_IMPORT_BRIDGE_READY
-  S->>L: WEDDING_SEATING_IMPORT persons
-  L->>L: reset + clearSyncExclusions
-  L->>S: WEDDING_SEATING_IMPORT_DONE
-  Note over S,L: 实时同步（合并）
-  S->>L: iframe ?liveSync=1&embed=1
-  L->>S: WEDDING_SEATING_SYNC_READY
-  S->>L: WEDDING_SEATING_SYNC seq persons
-  L->>L: mergeFromSeatingPlanner 保留中奖/排除
+  participant S as 排座站点 (Next.js)
+  participant L as 抽奖站点 (log-lottery)
+
+  rect rgb(255, 241, 242)
+    Note over S,L: 方式 B：一键导入 Bridge（全量替换）
+    S->>L: window.open(?bridge=1&from=origin)
+    L->>S: LOG_LOTTERY_IMPORT_BRIDGE_READY
+    S->>L: WEDDING_SEATING_IMPORT (实时最新快照 persons)
+    L->>L: Dexie 原子事务 replacePersonList + clearSyncExclusions
+    L->>S: WEDDING_SEATING_IMPORT_DONE { ok }
+  end
+
+  rect rgb(255, 247, 237)
+    Note over S,L: 方式 C：实时同步 Live Sync（增量合并，保留中奖与删人记录）
+    S->>L: 隐藏 iframe (?liveSync=1&from=origin&embed=1)
+    L->>S: WEDDING_SEATING_SYNC_READY
+    S->>L: WEDDING_SEATING_SYNC { seq, persons, guestCount, ... }
+    L->>L: 等待冷启动 Hydration → 合并更新（保留 isWin & 排除列表）→ 事务落盘
+  end
 ```
 
-| 概念 | 行为 |
-|------|------|
-| **数据隔离** | 排座 `localStorage` 与抽奖 IndexedDB **不共享**；需 Excel / bridge / sync 传递 |
-| **Bridge** | **全量替换**；清空抽奖端「同步排除列表」；READY 时重新读取最新宾客快照 |
-| **Live sync** | **合并**；按 `plannerGuestId` 匹配；保留 `isWin`；抽奖端 `deletePerson` 写入排除键 |
-| **Excel 导入** | 与 bridge 一样全量替换，并清空排除列表 |
-| **空 payload 保护** | 排座仍有宾客时，异常空 sync **不会** 清空抽奖名单与中奖记录 |
-| **IndexedDB 竞态** | 合并/导入后忽略迟到的 DB hydration，避免名单被旧缓存覆盖 |
-| **Legacy 去重** | Excel 导入后再 sync 时，按姓名+桌+标签升级旧行并写入 `plannerGuestId` |
+完整协议字段与排障方法见 [docs/INTEGRATION.md](docs/INTEGRATION.md)。
 
-现场选型建议：**彩排后期仍改名单** → 实时同步；**定稿后不再改** → 一键导入或 Excel；**不要** 在需要「抽奖端删未到场」的同时又频繁全量 bridge，否则删人记录会被覆盖。
-
-用户向步骤见 [docs/USAGE.md](docs/USAGE.md)；协议字段见 [docs/INTEGRATION.md](docs/INTEGRATION.md)。
+</details>
 
 ---
 
-## 可选云端 API
+## 🚀 5 分钟快速开始
 
-在未配置 `DATABASE_URL` 时，部分接口仍可返回「数据库未配置」类响应；健康检查会标明状态。启用数据库并迁移 / `db push` 后，`/sync` 与下列路由协同工作：
+### 环境要求
+- **Node.js ≥ 24**（推荐使用 `npm` 与仓库内置的两份 `package-lock.json`）
 
-| 路径 | 作用 |
-|------|------|
-| [`GET /api/health`](src/app/api/health/route.ts) | 存活探测；若配置数据库则检测连通性 |
-| [`POST /api/auth/login`](src/app/api/auth/login/route.ts) | 登录（会话 Cookie） |
-| [`POST /api/auth/logout`](src/app/api/auth/logout/route.ts) | 登出 |
-| [`GET /api/auth/session`](src/app/api/auth/session/route.ts) | 当前会话 |
-| [`GET/PUT /api/plan`](src/app/api/plan/route.ts) | 云端方案读写 |
-| [`GET /api/plan/meta`](src/app/api/plan/meta/route.ts) | 方案元信息（如更新时间，供比对） |
+### 方式一：完整本地栈（排座 + 抽奖，推荐）
 
----
-
-## 仓库布局与内置 log-lottery
-
-```
-.
-├── src/                  # 排座 Next.js 应用（含 app/api）
-├── prisma/               # 云端同步（可选）
-├── log-lottery/          # 已内置的抽奖子项目（vendored 源码 + 本地联动补丁）
-├── scripts/
-└── .github/workflows/
-    └── ci.yml            # CI：按 diff 分别验证 wedding / lottery
-```
-
-**抽奖源码已内置：** `log-lottery/` 是普通目录，不是 Git submodule；安装其依赖后即可运行 `npm run dev:stack` 与 `npm run verify:stack`。它基于上游 [LOG1997/log-lottery v0.6.0-5](https://github.com/LOG1997/log-lottery/tree/v0.6.0-5) 的 vendored 快照，并含本仓库的联动补丁；完整署名与授权边界见 [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) 和 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
----
-
-## 环境变量
-
-复制 `.env.example` 为 `.env`。**切勿将含密钥的 `.env` 提交到 Git。**
-
-| 变量 | 说明 |
-|------|------|
-| `DATABASE_URL` | Prisma 连接串；默认本地 SQLite（路径相对 `prisma/schema.prisma`） |
-| `JWT_SECRET` | **生产 `/sync` 必填**（≥32 字符随机串）；本地可省略（开发 fallback） |
-| `ADMIN_PASSWORD` | 可选；seed 管理员密码（见 `.env.example`） |
-| `NEXT_PUBLIC_LOTTERY_IMPORT_URL` | 抽奖「人员名单」页完整 URL；**修改后需重新 build** |
-| `NEXT_PUBLIC_SITE_URL` | 本仓库的公开部署 origin，用于 metadata、sitemap、robots 与结构化数据；未配置时为 `http://localhost:3000` |
-| `COOKIE_SECURE` / `COOKIE_INSECURE` | 反向代理 / HTTP 环境下 Cookie 行为（见 `src/lib/auth-session.ts`） |
-
-抽奖端 **`VITE_WEDDING_SEATING_ORIGINS`** 等见 [`log-lottery/.env.example`](log-lottery/.env.example)。
-
----
-
-## 常用脚本
-
-| 命令 | 作用 |
-|------|------|
-| `npm run dev` | 仅排座开发 |
-| `npm run dev:3001` / `dev:3002` | 排座备用端口（抽奖 origin 白名单已含） |
-| `npm run dev:stack` | 排座 + `log-lottery` 并行开发 |
-| `npm run clean:next` | 清除 `.next` / `log-lottery/dist`（改 `brand.ts` 后顶栏仍显示旧姓名时用） |
-| `npm run db:init` | `prisma db push` + seed |
-| `npm run db:studio` | Prisma Studio，浏览本地数据 |
-| `npm run verify` | 排座 lint + 单元测试 + build |
-| `npm run verify:stack` | 排座 + 内置 `log-lottery` 校验 |
-| `npm run verify:ci` / `verify:lottery:ci` | CI 等价校验（见 [`scripts/engine-strict-run.mjs`](scripts/engine-strict-run.mjs)） |
-| `npm run screenshots:readme` | 本地 `dev:stack` 运行时抓取 README 截图到 `docs/screenshots/`（需一次性 `npx playwright install chromium`） |
-
----
-
-## 构建、校验与 CI
+`log-lottery/` 已直接内置在仓库内（非 submodule），一条命令即可并行启动双端：
 
 ```bash
-npm run build
-npm start
+git clone https://github.com/minkaiwang/wedding-seating-lottery.git
+cd wedding-seating-lottery
+
+# 安装排座端与抽奖端依赖
+npm ci
+npm ci --prefix log-lottery
+
+# 准备本地环境变量（Windows PowerShell 用 Copy-Item .env.example .env）
+cp .env.example .env
+
+# 并行启动排座 (:3000) + 抽奖 (:6719)
+npm run dev:stack
 ```
 
-合并前建议本地执行 `npm run verify`；含抽奖改动时执行 `npm run verify:stack`。GitHub Actions 工作流见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：按 diff 路径决定跑排座或 `log-lottery` 的 verify，门禁合并二者结果。
+启动完成后访问：
+
+| 服务 | 本地访问地址 | 说明 |
+|---|---|---|
+| **💒 婚礼排座系统** | [http://localhost:3000](http://localhost:3000) | 宾客管理、餐桌、拖拽排座、布局、预览导出 |
+| **🎉 3D 婚礼抽奖大屏** | [http://localhost:6719/log-lottery/home](http://localhost:6719/log-lottery/home) | 固定 `6719` 端口（`strictPort: true`） |
+
+### 方式二：仅启动排座端（纯前端无数据库）
+
+```bash
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+> 无需配置数据库或 `JWT_SECRET` 即可使用全部本地排座、导入导出与备份功能；如需多设备云端同步，再按 [可选云端同步配置](#%EF%B8%8F-可选云端同步与部署) 执行 `npm run db:init`。
 
 ---
 
-## 部署提示
+## 🔗 排座 ↔ 抽奖：三种联动方式怎么选？
 
-- **仅排座前端形态：** 无云端同步时可不配置数据库与 `JWT_SECRET`。
-- **启用 `/sync` 与 API：** 使用可持久化的数据库（多数 Serverless 环境不适合文件型 SQLite，请改用托管数据库），并设置强随机 **`JWT_SECRET`**；部署后可用 **`GET /api/health`** 确认数据库状态。
-- **与线上抽奖联调：** 将 **`NEXT_PUBLIC_LOTTERY_IMPORT_URL`** 设为生产环境「人员名单」URL；线上务必 **HTTPS**，并与抽奖站点 **同源策略 / 部署路径**（`/log-lottery/`）一致。
-- **公开部署与搜索：** 设置自己拥有的 HTTPS **`NEXT_PUBLIC_SITE_URL`** 后重新 build；未设置时项目不会把 sitemap、canonical 或结构化数据指向上游域名。
+| 联动方式 | 触发位置 | 对抽奖端效果 | 抽奖端删「未到场」后 | 适用场景 |
+|---|---|---|---|---|
+| **A. 导出 Excel 手动导入** | 预览页「导出婚礼抽奖 Excel」 | **全量替换**并清空排除列表 | 需手动维护 | 排座与抽奖不在同一台电脑，或完全离线传 U 盘 |
+| **B. 一键导入（Bridge）** | 预览页「一键导入婚礼抽奖」或 `/preview?lottery=1` | 弹窗握手，**全量替换**并清空排除列表 | 再次全量导入会重置 | 宾客名单已最终定稿，希望 3 秒一键同步上大屏 |
+| **C. 实时同步（Live Sync）** | 宾客页勾选「实时同步到抽奖」 | 隐藏 iframe 增量**合并**，保留已中奖记录 | **永久记住排除，不会恢复** | 彩排/迎宾期间仍持续微调名单，同时要在抽奖端剔除未到场者 |
 
----
-
-## 常见问题
-
-| 现象 | 建议 |
-|------|------|
-| 一键导入 / 实时同步无反应 | 确认抽奖已启动；`NEXT_PUBLIC_LOTTERY_IMPORT_URL` 的 **origin** 与实际抽奖页一致；抽奖端 `VITE_WEDDING_SEATING_ORIGINS` 含排座 origin |
-| 一键导入 25 s 超时 | 弹窗被拦、抽奖未 READY、或零个有效姓名；允许弹窗或改用 Excel |
-| 实时同步开启后首包仍空 | 刷新宾客页重开同步；或 `localStorage.setItem('logLottery:liveSyncDebug','1')` 看抽奖端日志 |
-| 抽奖删的人又回来了 | 是否用了 bridge/Excel **全量覆盖**；实时同步合并版才会记住抽奖端删除 |
-| 同一个人在抽奖出现两次 | 先 Excel（无 `plannerGuestId`）再 sync；改用含该列导出或 bridge 全量导入 |
-| 本地抽奖连不上 | 默认端口 **6719**；`strictPort` 下占用即启动失败 |
-| `/sync` 或登录报错 | 检查 `DATABASE_URL`、`JWT_SECRET`；首次 `npm run db:init` |
-| 登录 HTTP 429 | 失败次数过多被限流，等待 `Retry-After` |
-| 改 env 后联动仍不对 | `NEXT_PUBLIC_*` / `VITE_*` 需 **npm run build** 后部署，非仅 restart |
-| CI 中 lottery 失败 | 确认 `log-lottery/package-lock.json` 存在且与子项目依赖一致 |
-| `next build` lockfile / swc 警告（Windows） | 若最终 **Compiled successfully**，可忽略；或重装 `node_modules` |
-| 换浏览器后排座空了 | 用预览页 **导入 JSON 备份** |
+> [!WARNING]
+> **现场避坑提醒**：排座（`localStorage`）与抽奖（`IndexedDB`）均按 **浏览器 + 访问地址（origin）** 隔离。**婚礼当天请固定使用同一台电脑、同一个浏览器**，并在开场前于预览页导出 **JSON 备份**存到 U 盘或网盘！
 
 ---
 
-## 品牌化
+## ✅ 婚礼当天实战清单
 
-新人姓名与展示文案在 **`src/lib/brand.ts`**。Fork 或自用发布前请改为自己的信息。
+```text
+[1] 录名单 & 分桌  →  宾客页批量导入 Excel/CSV → 餐桌页建桌 → 排座页拖拽/一键分桌
+[2] 做离线备份    →  预览页「导出 JSON」保存到 U 盘 + 网盘（顺手试一次「导入 JSON」确认可用）
+[3] 同步至抽奖    →  按现场习惯选 Excel / 一键 Bridge / 宾客页勾选「实时同步」
+[4] 现场微调      →  迎宾时在抽奖端「人员列表」删除未到场宾客（实时同步下不会被恢复）
+[5] 彩排试抽      →  抽奖大屏配置奖项与字体（推荐思源宋体 / 钟齐志莽行书），试抽一轮后点「重置已中奖」即可开场
+```
+
+详细分步操作见 [docs/USAGE.md](docs/USAGE.md)。
 
 ---
 
-## License
+## 🖋️ 内置免费商用中文字体
 
-[MIT](LICENSE) — 整合层代码。上游项目各自遵循其仓库中的许可证；再分发时请保留文首 **[致谢](#致谢--acknowledgments)** 与 [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) 中的署名。
+仓库已内置并优化了两款 **SIL Open Font License 1.1** 开源简体中文字体（WOFF2 压缩，支持完整 GB2312 6,763+ 常用字及常用人名/婚礼字），无第三方外链依赖，离线婚礼现场也能毫秒级加载：
+
+| 字体名称 | 文件（WOFF2） | 许可协议 | 默认用途 |
+|---|---|---|---|
+| **思源宋体 SemiBold**（Source Han Serif CN） | `SourceHanSerifCN-SemiBold.woff2`（`1.97 MB`） | SIL OFL 1.1 | 排座端品牌、首页 Hero、各页主标题、打印座位表标题；抽奖端默认大屏主标题 |
+| **钟齐志莽行书**（Zhi Mang Xing） | `ZhiMangXing-Regular.woff2`（`2.19 MB`） | SIL OFL 1.1 | 抽奖端「界面设置 → 标题字体」免安装内置书法字；排座端 `.font-wedding-calligraphy` 样式类 |
+
+---
+
+## ⚙️ 高级配置、部署与常见问题
+
+<details>
+<summary><strong>🔑 环境变量一览（点击展开）</strong></summary>
+
+复制 `.env.example` 为 `.env`（**严禁将 `.env` 或真实宾客数据提交到 Git**）：
+
+| 变量 | 所属 | 说明 |
+|---|---|---|
+| `DATABASE_URL` | 排座 `.env` | Prisma 连接串；本地默认 SQLite (`file:./dev.db`)，线上 Serverless 请换 PostgreSQL 等托管库 |
+| `JWT_SECRET` | 排座 `.env` | 启用生产 `/sync` **必填**（≥32 位强随机串）；本地开发可省略 |
+| `ADMIN_PASSWORD` | 排座 `.env` | `npm run db:seed` 初始化管理员密码（开发默认 `88888888`；生产强制 ≥12 位非默认强密码） |
+| `NEXT_PUBLIC_LOTTERY_IMPORT_URL` | 排座 `.env` | 抽奖「人员名单」完整 URL（默认 `http://localhost:6719/log-lottery/config/person/all`），**修改后需重新 `build`** |
+| `NEXT_PUBLIC_SITE_URL` | 排座 `.env` | 公开部署 origin，用于 sitemap、canonical 与结构化数据 |
+| `COOKIE_SECURE` / `COOKIE_INSECURE` | 排座 `.env` | 反向代理 / 内网纯 HTTP 环境控制会话 Cookie 与 HSTS（设 `COOKIE_INSECURE=1` 时自动关闭 HSTS） |
+| `VITE_WEDDING_SEATING_ORIGINS` | `log-lottery/.env` | 允许 `postMessage` 的线上排座 HTTPS origin（逗号分隔，自动与本地端口白名单合并） |
+| `VITE_WEDDING_SEATING_URL` / `VITE_WEDDING_LOTTERY_HOME_URL` | `log-lottery/.env` | 抽奖页左上角悬浮导航胶囊跳转链接 |
+
+</details>
+
+<details>
+<summary><strong>☁️ 可选云端同步与 API 路由（点击展开）</strong></summary>
+
+配置 `DATABASE_URL` 并执行 `npm run db:init` 后，顶栏会自动出现 **☁️ 云端**（`/sync`）入口：
+
+| 路由 | 作用 |
+|---|---|
+| [`GET /api/health`](src/app/api/health/route.ts) | 存活与数据库连通探测 |
+| [`POST /api/auth/login`](src/app/api/auth/login/route.ts) | 管理员登录（签发 `HttpOnly` JWT Cookie + 内存失败限流 429） |
+| [`POST /api/auth/logout`](src/app/api/auth/logout/route.ts) | 清除会话 Cookie |
+| [`GET /api/auth/session`](src/app/api/auth/session/route.ts) | 检查数据库、JWT 与当前登录状态 |
+| [`GET/PUT /api/plan`](src/app/api/plan/route.ts) | 按 `planKey` 读写云端方案（含完整结构规范化校验） |
+| [`GET /api/plan/meta`](src/app/api/plan/meta/route.ts) | 读取云端更新时间供本地冲突比对 |
+
+安全模型详情见 [SECURITY.md](SECURITY.md)。
+
+</details>
+
+<details>
+<summary><strong>🧰 常用命令与全栈校验（点击展开）</strong></summary>
+
+| 命令 | 作用 |
+|---|---|
+| `npm run dev:stack` | 并行启动排座 (`:3000`) + 抽奖 (`:6719`) |
+| `npm run dev` / `dev:3001` / `dev:3002` | 仅启动排座端（备用端口已在抽奖白名单内） |
+| `npm run clean:next` | 清理 `.next` 与 `log-lottery/dist` 缓存（改 `brand.ts` 后使用） |
+| `npm run verify` | 排座端 ESLint + 单元测试 + 生产构建 |
+| `npm run verify:stack` | 排座端 + 抽奖端（ESLint + Vitest + `vue-tsc` + Vite build）全栈校验 |
+| `npm run check:publish` | 公开推送前隐私、敏感文件与远端安全自检 |
+| `npm run db:init` / `db:studio` | 初始化云端同步数据库 / 打开 Prisma Studio |
+
+CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：按变更路径自动验证排座与抽奖双端，并执行 `npm audit --omit=dev --audit-level=high` 门禁。
+
+</details>
+
+<details>
+<summary><strong>❓ 常见问题排障速查（点击展开）</strong></summary>
+
+| 现象 | 排查与解决 |
+|---|---|
+| **一键导入 / 实时同步无反应** | 确认抽奖服务已启动；确认 `NEXT_PUBLIC_LOTTERY_IMPORT_URL` 与实际抽奖 origin 一致；线上部署需在 `log-lottery/.env` 配置 `VITE_WEDDING_SEATING_ORIGINS` 并重新 `build`。 |
+| **一键导入 25s 超时** | 检查浏览器是否拦截弹窗，或当前是否全为空白姓名宾客；允许弹窗或改用 Excel 导入。 |
+| **改完 `.env` 联动仍指向旧地址** | `NEXT_PUBLIC_*` 与 `VITE_*` 在构建期嵌入前端包，必须重新执行 `npm run build`。 |
+| **抽奖删掉的人又回来了** | 检查是否误用了 Bridge/Excel **全量覆盖**；仅「实时同步」合并模式会记住抽奖端删除的排除列表。 |
+| **换电脑/换浏览器后名单空了** | 本地数据按浏览器隔离；在旧环境预览页「导出 JSON」，新环境「导入 JSON」即可完整恢复，或启用 `/sync` 云同步。 |
+| **6719 端口启动报错** | 抽奖端开启了 `strictPort: true`，请释放占用 6719 的进程，或同步调整 `vite.config.ts` 与 `NEXT_PUBLIC_LOTTERY_IMPORT_URL`。 |
+
+</details>
+
+---
+
+## 📚 文档导航
+
+| 文档 | 内容 |
+|---|---|
+| [docs/USAGE.md](docs/USAGE.md) | 婚礼筹备与现场执行完整操作指南 |
+| [docs/INTEGRATION.md](docs/INTEGRATION.md) | 排座 ↔ 抽奖 `postMessage` 与 Excel 协议规范 |
+| [docs/PRIVACY-CHECKLIST.md](docs/PRIVACY-CHECKLIST.md) | 开源前隐私检查清单（切勿提交真实宾客与密钥） |
+| [docs/GITHUB-PUBLISH.md](docs/GITHUB-PUBLISH.md) | Fork / 首次公开推送 GitHub 指南 |
+| [SECURITY.md](SECURITY.md) | 安全报告通道、认证模型与部署卫生 |
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | 当前项目状态、缺陷修复台账与验证记录 |
+| [ROADMAP.md](ROADMAP.md) | 中长期演进路线规划 |
+| [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 上游原作者完整致谢与第三方/字体许可声明 |
+
+---
+
+## 🙏 致谢 / Acknowledgments
+
+本仓库的核心体验归功于两位优秀的开源作者，使用或 Fork 时请同样支持原作者：
+
+| 上游项目 | 作者 | 核心贡献 | 许可与链接 |
+|---|---|---|---|
+| **[wedding-seats](https://github.com/ajdincatic/wedding-seats)** | [Ajdin Catic](https://github.com/ajdincatic) | 优雅的 Next.js 拖拽排桌界面、多语言与导出基础 | MIT · [官网](https://weddingseats.app) · [请作者喝咖啡](https://buymeacoffee.com/ajdin70230) |
+| **[log-lottery](https://github.com/LOG1997/log-lottery)** | [LOG1997](https://github.com/LOG1997) | 成熟的 Vue 3 + Three.js 3D 球体抽奖与大屏配置系统（vendored 基于 `v0.6.0-5`） | MIT · [GitHub 仓库](https://github.com/LOG1997/log-lottery) |
+
+> 排座核心交互问题请优先反馈至 [ajdincatic/wedding-seats](https://github.com/ajdincatic/wedding-seats)；抽奖 3D 核心问题请优先反馈至 [LOG1997/log-lottery](https://github.com/LOG1997/log-lottery)；双端联动、字体与部署问题欢迎在本仓库提 Issue（详见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
+
+---
+
+## 📄 License
+
+本仓库整合层代码采用 [MIT License](LICENSE) 开源；内置免费商用中文字体遵循 **SIL Open Font License 1.1**；上游源码各自遵循原仓库许可证。再分发时请保留致谢与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

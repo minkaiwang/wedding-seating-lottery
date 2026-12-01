@@ -72,7 +72,7 @@
 
 ## 4. 其它依赖
 
-运行时主要 npm 依赖（Next.js、React、Prisma、Vue、Vite、xlsx 等）各自遵循其开源许可证。汇总见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+运行时主要 npm 依赖（Next.js、React、Prisma、Vue、Vite、xlsx 等）各自遵循其开源许可证。内置简体中文 Web 字体 **思源宋体 SemiBold（Source Han Serif CN）** 与 **钟齐志莽行书（Zhi Mang Xing）** 均采用 **SIL Open Font License 1.1**，可免费商用与开源分发。汇总见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ---
 
