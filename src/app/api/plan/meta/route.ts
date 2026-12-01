@@ -19,10 +19,15 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Invalid planKey' }, { status: 400 });
   }
 
-  const row = await prisma.cloudPlan.findUnique({
-    where: { id: planKey },
-    select: { updatedAt: true },
-  });
+  let row: { updatedAt: Date } | null;
+  try {
+    row = await prisma.cloudPlan.findUnique({
+      where: { id: planKey },
+      select: { updatedAt: true },
+    });
+  } catch {
+    return NextResponse.json({ error: 'Database is currently unavailable' }, { status: 503 });
+  }
 
   return NextResponse.json({
     updatedAt: row ? row.updatedAt.toISOString() : null,

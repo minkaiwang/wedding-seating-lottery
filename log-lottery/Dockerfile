@@ -1,20 +1,18 @@
-# 使用更小的 Node 镜像作为构建基础镜像
-FROM node:22-alpine as builder
+# 使用 Node 24 镜像（与 engines.node >=24 及 CI 保持一致）
+FROM node:24-alpine AS builder
 
 # 设置工作目录
 WORKDIR /usr/src/app
 
-# 将本地的项目文件复制到工作目录
+# 先拷贝清单文件利用构建缓存
+COPY package.json package-lock.json ./
+
+# 安装依赖（与 CI 一致使用 npm ci）
+RUN npm ci
+
+# 拷贝源码并执行构建
 COPY . .
-
-# 安装 pnpm
-RUN npm install pnpm -g
-
-# 安装依赖
-RUN pnpm install
-
-# 执行构建命令，生成 dist 目录
-RUN pnpm build
+RUN npm run build
 
 # 使用 Nginx 镜像作为运行时镜像
 FROM nginx:1.26

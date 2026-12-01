@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from "next/link";
 import Script from "next/script";
 import { COUPLE_NAMES_ZH, SEATING_APP_NAME_EN, SEATING_APP_NAME_ZH } from '@/lib/brand';
@@ -10,11 +10,37 @@ import { serializeJsonLd } from '@/lib/jsonLd';
 export default function Home() {
   const [language, setLanguage] = useState<Language>('zh');
   const [showLangMenu, setShowLangMenu] = useState(false);
+  const langHydratedRef = useRef(false);
   const t = getTranslations(language);
 
   const languages = SUPPORTED_LANGUAGES;
 
   useEffect(() => {
+    try {
+      const urlLang = new URLSearchParams(window.location.search).get('lang') as Language | null;
+      if (urlLang && SUPPORTED_LANGUAGES.includes(urlLang)) {
+        setLanguage(urlLang);
+        localStorage.setItem('preferredLanguage', urlLang);
+      } else {
+        const saved = localStorage.getItem('preferredLanguage') as Language | null;
+        if (saved && SUPPORTED_LANGUAGES.includes(saved)) {
+          setLanguage(saved);
+        } else {
+          const browserLang = navigator.language.split('-')[0] as Language;
+          if (SUPPORTED_LANGUAGES.includes(browserLang)) {
+            setLanguage(browserLang);
+          }
+        }
+      }
+    } catch {
+      /* ignore quota / private mode */
+    } finally {
+      langHydratedRef.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!langHydratedRef.current) return;
     try {
       localStorage.setItem('preferredLanguage', language);
     } catch {
@@ -302,7 +328,7 @@ export default function Home() {
       {/* Hero Section */}
       <main className="container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6">
+          <h2 className="font-wedding-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6">
             {t.landing.title}<br />
             <span className="bg-gradient-to-r from-rose-600 to-amber-600 bg-clip-text text-transparent">{t.landing.titleHighlight}</span><br />
             {t.landing.titleEnd}

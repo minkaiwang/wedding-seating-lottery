@@ -57,6 +57,7 @@ export default defineConfig(({ mode }) => {
                 dts: path.resolve(path.resolve(__dirname, 'src'), 'auto-imports.d.ts'),
             }),
             Components({
+                globs: ['src/components/*.vue', 'src/components/*/index.vue'],
                 resolvers: [
                     // 自动注册图标组件
                     IconsResolver({

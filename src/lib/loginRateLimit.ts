@@ -37,11 +37,12 @@ export function getLoginClientKey(req: Request): string {
 }
 
 export function checkLoginAllowed(ip: string): { allowed: true } | { allowed: false; retryAfterSec: number } {
-  const e = store.get(ip);
+  const key = normalizeClientKey(ip);
+  const e = store.get(key);
   if (!e) return { allowed: true };
   const now = Date.now();
   if (now - e.since > WINDOW_MS) {
-    store.delete(ip);
+    store.delete(key);
     return { allowed: true };
   }
   if (e.fails >= MAX_FAILS) {
@@ -69,5 +70,5 @@ export function recordLoginFailure(ip: string): void {
 }
 
 export function clearLoginFailures(ip: string): void {
-  store.delete(ip);
+  store.delete(normalizeClientKey(ip));
 }

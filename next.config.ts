@@ -8,7 +8,9 @@ const securityHeaders = [
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
   },
-  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+  ...(process.env.NODE_ENV === 'production' && process.env.COOKIE_INSECURE !== '1'
+    ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
+    : []),
 ];
 
 const nextConfig: NextConfig = {

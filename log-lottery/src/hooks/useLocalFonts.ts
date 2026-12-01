@@ -1,10 +1,23 @@
 import { onMounted, ref } from 'vue'
 
+export const BUILTIN_WEDDING_FONTS: ReadonlyArray<{ family: string, label: string, value: string }> = [
+    { family: '思源宋体', label: '思源宋体 SemiBold（内置婚礼衬线）', value: '思源宋体' },
+    { family: '钟齐志莽行书', label: '钟齐志莽行书（内置婚礼书法）', value: '钟齐志莽行书' },
+]
+
+function createBuiltinFontMap(): Map<string, { name: string, value: string }[]> {
+    const res = new Map<string, { name: string, value: string }[]>()
+    for (const item of BUILTIN_WEDDING_FONTS) {
+        res.set(item.family, [{ name: item.label, value: item.value }])
+    }
+    return res
+}
+
 export function useLocalFonts() {
-    const fonts = ref<Map<string, { name: string, value: string }[]>>(new Map())
+    const fonts = ref<Map<string, { name: string, value: string }[]>>(createBuiltinFontMap())
     const disabled = ref(false)
     const formatFonts = (list: FontData[]): Map<string, { name: string, value: string }[]> => {
-        const res: Map<string, { name: string, value: string }[]> = new Map()
+        const res = createBuiltinFontMap()
         for (const item of list) {
             if (!res.has(item.family)) {
                 res.set(item.family, [])
@@ -26,17 +39,21 @@ export function useLocalFonts() {
     }
     const getFonts = async () => {
         if (!window.queryLocalFonts) {
+            fonts.value = createBuiltinFontMap()
             return
         }
-        const list = await window.queryLocalFonts()
-        const res = formatFonts(list)
-        fonts.value = res
+        try {
+            const list = await window.queryLocalFonts()
+            fonts.value = formatFonts(list)
+        }
+        catch {
+            fonts.value = createBuiltinFontMap()
+        }
     }
 
     onMounted(() => {
-        if (!window.queryLocalFonts) {
-            disabled.value = true
-        }
+        // Built-in wedding fonts are always selectable even when queryLocalFonts is unavailable.
+        disabled.value = false
     })
 
     return {

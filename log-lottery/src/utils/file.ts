@@ -1,9 +1,12 @@
 export function readFileBinary(file: File | Blob): Promise<string> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         const reader = new FileReader()
         reader.readAsBinaryString(file)
         reader.onload = (ev: any) => {
             resolve(ev.target.result)
+        }
+        reader.onerror = () => {
+            reject(new Error('文件读取失败'))
         }
     })
 }
@@ -37,6 +40,9 @@ export function readFileDataAsBlob(file: File): Promise<{ data: Blob, fileName: 
 
 export async function readLocalFileAsArraybuffer(path: string): Promise<ArrayBuffer> {
     const response = await fetch(path)
+    if (!response.ok) {
+        throw new Error(`Failed to load template (${response.status})`)
+    }
     const arrayBuffer = await response.arrayBuffer()
     return arrayBuffer
 }

@@ -1,7 +1,25 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "WeddingSerif";
+  src: url("/fonts/SourceHanSerifCN-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "WeddingCalligraphy";
+  src: url("/fonts/ZhiMangXing-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif-wedding: "WeddingSerif", "Source Han Serif SC", "Songti SC", "STSong", serif;
+  --font-calligraphy-wedding: "WeddingCalligraphy", "WeddingSerif", "KaiTi", "STKaiti", serif;
   --font-mono: ui-monospace, "Cascadia Code", "Segoe UI Mono", Consolas, monospace;
   --background: #fffaf8;
   --foreground: #171717;
@@ -10,6 +28,22 @@
   --wedding-gold: #d97706;
   --wedding-blush: #ffe4e6;
   --wedding-champagne: #fff7ed;
+}
+
+.font-wedding-serif {
+  font-family: var(--font-serif-wedding);
+}
+
+.font-wedding-calligraphy {
+  font-family: var(--font-calligraphy-wedding);
+}
+
+/* 婚礼标题层级默认使用思源宋体（正文字段与表单维持系统无衬线以保证清晰可读） */
+.wedding-festive-shell h1,
+.wedding-festive-shell nav a:first-child,
+[data-pdf-export] h2 {
+  font-family: var(--font-serif-wedding);
+  letter-spacing: 0.02em;
 }
 
 /* 主应用壳：浅红金渐变 + 极淡囍庆纹理（不抢眼） */

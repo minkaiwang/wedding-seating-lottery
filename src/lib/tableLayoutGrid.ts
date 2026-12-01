@@ -52,6 +52,13 @@ export function sortTablesForAutoArrange(tables: Table[]): Table[] {
   });
 }
 
+/** True if the name is a pure sequence-style table label (e.g. "1 号桌", "Table 3", "12"). */
+function isStandardNumberedTableName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return true;
+  return /^(?:\d+|\d+\s*号桌|(?:table|mesa|tisch|stol)\s*\d+)$/iu.test(trimmed);
+}
+
 export function buildAutoArrangedTables(
   tables: Table[],
   rect: DOMRect,
@@ -61,11 +68,14 @@ export function buildAutoArrangedTables(
 ): Table[] {
   const sorted = sortTablesForAutoArrange(tables);
   const positions = computeAutoArrangePositions(sorted, rect, snap, options);
-  return sorted.map((table, index) => {
+  let numberedSeq = 0;
+  return sorted.map((table) => {
     const position = positions.get(table.id);
+    const shouldRenumber = isStandardNumberedTableName(table.name);
+    const nextName = shouldRenumber ? formatName(++numberedSeq) : table.name;
     return {
       ...table,
-      name: formatName(index + 1),
+      name: nextName,
       ...(position ? { position } : {}),
     };
   });

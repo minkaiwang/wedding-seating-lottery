@@ -16,7 +16,12 @@ export function LayoutGuestTooltip({ state }: { state: LayoutGuestTooltipState }
   if (!mounted || !state || state.names.length === 0) return null;
 
   const { names, anchor, below } = state;
-  const x = anchor.left + anchor.width / 2;
+  const rawX = anchor.left + anchor.width / 2;
+  const pad = 120;
+  const x =
+    typeof window !== 'undefined' && window.innerWidth > pad * 2
+      ? Math.max(pad, Math.min(window.innerWidth - pad, rawX))
+      : rawX;
   const y = below ? anchor.bottom + 8 : anchor.top - 8;
 
   return createPortal(

@@ -103,7 +103,7 @@ export function setupWeddingSeatingImportBridge(router: Router, toast: ToastApi)
     const t = (key: string) => i18n.global.t(key)
     let disposed = false
 
-    function onMessage(e: MessageEvent) {
+    async function onMessage(e: MessageEvent) {
         if (disposed)
             return
         if (e.origin !== parentOrigin)
@@ -129,8 +129,9 @@ export function setupWeddingSeatingImportBridge(router: Router, toast: ToastApi)
             const copy = rows.map(r => ({ ...r }))
             const processed = addOtherInfo(copy)
             clearSyncExclusions()
-            personConfig.resetPerson()
-            personConfig.addNotPersonList(processed)
+            await personConfig.replacePersonList(processed)
+            if (disposed)
+                return
             toast.open({
                 message: t('error.weddingSeatingBridgeSuccess'),
                 type: 'success',

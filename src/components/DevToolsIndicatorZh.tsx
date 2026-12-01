@@ -78,18 +78,18 @@ function scanShadowAware(root: Document | ShadowRoot): void {
   });
 }
 
-function annotatePortalHost(): void {
+function scan(): void {
   document.querySelectorAll('nextjs-portal').forEach((el) => {
-    if (el instanceof HTMLElement && !el.getAttribute('data-ws-dev-hint')) {
-      el.setAttribute('data-ws-dev-hint', '1');
-      el.title = PORTAL_HINT;
+    if (el instanceof HTMLElement) {
+      if (!el.getAttribute('data-ws-dev-hint')) {
+        el.setAttribute('data-ws-dev-hint', '1');
+        el.title = PORTAL_HINT;
+      }
+      if (el.shadowRoot) {
+        scanShadowAware(el.shadowRoot);
+      }
     }
   });
-}
-
-function scan(): void {
-  scanShadowAware(document);
-  annotatePortalHost();
 }
 
 export default function DevToolsIndicatorZh() {

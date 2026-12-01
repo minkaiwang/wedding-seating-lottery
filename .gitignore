@@ -56,6 +56,8 @@ next-env.d.ts
 *.xls
 *.csv
 !**/template*.xlsx
+!log-lottery/public/personListTemplate-en.xlsx
+!log-lottery/public/人口登记表-zhCn.xlsx
 wedding-seating-plan*.json
 *-export.json
 *-backup.json

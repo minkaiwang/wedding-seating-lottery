@@ -17,7 +17,7 @@ export const storage = {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 
   importFromJSON: (file: File): Promise<SeatingPlan> => {
@@ -28,10 +28,10 @@ export const storage = {
           const plan = JSON.parse(e.target?.result as string);
           resolve(plan);
         } catch {
-          reject(new Error('Nevažeća JSON datoteka'));
+          reject(new Error('Invalid JSON file'));
         }
       };
-      reader.onerror = () => reject(new Error('Greška pri čitanju datoteke'));
+      reader.onerror = () => reject(new Error('Failed to read file'));
       reader.readAsText(file);
     });
   },
@@ -46,12 +46,17 @@ export const storage = {
       unassigned: string;
     },
   ): void => {
-    const esc = (s: string) => `"${String(s).replace(/"/g, '""')}"`;
+    const neutralizeFormula = (s: string) =>
+      /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    const esc = (s: string) =>
+      `"${neutralizeFormula(String(s)).replace(/"/g, '""')}"`;
     const header = [labels.nameCol, labels.tagsCol, labels.tableCol].map(esc).join(',');
-    let csv = `${header}\n`;
+    let csv = `\uFEFF${header}\n`;
 
     guests.forEach(guest => {
-      const table = tables.find(t => t.guests.includes(guest.id));
+      const table =
+        tables.find(t => t.guests.includes(guest.id)) ??
+        tables.find(t => t.id === guest.tableId);
       const tableName = table ? table.name : labels.unassigned;
       csv += `${esc(guest.name)},${esc(guest.tags.join(', '))},${esc(tableName)}\n`;
     });
@@ -64,7 +69,7 @@ export const storage = {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 
   exportToLotteryXlsx: (guests: Guest[], tables: Table[]): void => {
@@ -73,7 +78,7 @@ export const storage = {
     const ws =
       rows.length > 0
         ? XLSX.utils.json_to_sheet(rows)
-        : XLSX.utils.aoa_to_sheet([['uid', 'name', 'department', 'identity']]);
+        : XLSX.utils.aoa_to_sheet([['uid', 'plannerGuestId', 'name', 'department', 'identity']]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
     const date = new Date().toISOString().split('T')[0];

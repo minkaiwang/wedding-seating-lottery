@@ -27,7 +27,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Invalid planKey' }, { status: 400 });
   }
 
-  const row = await prisma.cloudPlan.findUnique({ where: { id: planKey } });
+  let row: { payload: string } | null;
+  try {
+    row = await prisma.cloudPlan.findUnique({ where: { id: planKey } });
+  } catch {
+    return NextResponse.json({ error: 'Database is currently unavailable' }, { status: 503 });
+  }
   if (!row) {
     return NextResponse.json({ plan: null });
   }
@@ -67,11 +72,15 @@ export async function PUT(req: Request) {
     lastUpdated: new Date().toISOString(),
   });
 
-  await prisma.cloudPlan.upsert({
-    where: { id: planKey },
-    create: { id: planKey, payload },
-    update: { payload },
-  });
+  try {
+    await prisma.cloudPlan.upsert({
+      where: { id: planKey },
+      create: { id: planKey, payload },
+      update: { payload },
+    });
+  } catch {
+    return NextResponse.json({ error: 'Database is currently unavailable' }, { status: 503 });
+  }
 
   return NextResponse.json({ ok: true });
 }

@@ -7,20 +7,32 @@ export type BackupNagValue = 'done' | 'dismiss';
 
 export function acknowledgeBackupExport(): void {
   if (typeof window === 'undefined') return;
-  sessionStorage.setItem(BACKUP_NAG_SESSION_KEY, 'done');
+  try {
+    sessionStorage.setItem(BACKUP_NAG_SESSION_KEY, 'done');
+  } catch {
+    /* ignore private mode / restricted storage */
+  }
   window.dispatchEvent(new CustomEvent(BACKUP_ACK_EVENT));
 }
 
 export function dismissBackupBanner(): void {
   if (typeof window === 'undefined') return;
-  sessionStorage.setItem(BACKUP_NAG_SESSION_KEY, 'dismiss');
+  try {
+    sessionStorage.setItem(BACKUP_NAG_SESSION_KEY, 'dismiss');
+  } catch {
+    /* ignore private mode / restricted storage */
+  }
   window.dispatchEvent(new CustomEvent(BACKUP_ACK_EVENT));
 }
 
 export function readBackupNagState(): BackupNagValue | null {
   if (typeof window === 'undefined') return null;
-  const v = sessionStorage.getItem(BACKUP_NAG_SESSION_KEY);
-  if (v === 'done' || v === 'dismiss') return v;
+  try {
+    const v = sessionStorage.getItem(BACKUP_NAG_SESSION_KEY);
+    if (v === 'done' || v === 'dismiss') return v;
+  } catch {
+    /* ignore */
+  }
   return null;
 }
 

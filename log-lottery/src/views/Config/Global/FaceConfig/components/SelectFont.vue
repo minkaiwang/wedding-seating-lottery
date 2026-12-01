@@ -47,7 +47,7 @@ function handleScroll() {
     activeKey.value = ''
 }
 const disabledStyle = computed(() => {
-    if (props.disabled || browserDisabled) {
+    if (props.disabled || browserDisabled.value) {
         return {
             cursor: 'not-allowed',
         }
@@ -75,9 +75,9 @@ const disabledStyle = computed(() => {
       </PopoverTrigger>
       <PopoverContent class="w-full p-0 bg-base-100">
         <Command>
-          <CommandInput class="h-9" placeholder="Search framework..." />
+          <CommandInput class="h-9" :placeholder="t('placeHolder.selectFont')" />
           <CommandList @scroll="handleScroll">
-            <CommandEmpty>No framework found.</CommandEmpty>
+            <CommandEmpty>{{ t('placeHolder.selectFont') }}</CommandEmpty>
             <CommandGroup>
               <CommandItem
                 v-for="[key, value] in fonts"

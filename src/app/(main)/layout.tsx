@@ -179,6 +179,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const t = getTranslations(language);
 
   const showModal = (config: Omit<ModalState, 'isOpen'>) => {
+    pendingConfirmRef.current = config.onConfirm;
     setModalState({ ...config, isOpen: true });
   };
 
@@ -203,6 +204,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   );
 
   const showAlert = useCallback((title: string, message: string) => {
+    pendingConfirmRef.current = undefined;
     setModalState({
       isOpen: true,
       title,
@@ -234,6 +236,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const handleModalConfirm = () => {
     const fn = pendingConfirmRef.current;
     pendingConfirmRef.current = undefined;
+    setModalState(prev => ({ ...prev, isOpen: false }));
     fn?.();
   };
 
@@ -290,19 +293,30 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [loaded, refreshCloudSyncAvailability]);
 
+  const liveSyncRetryCancelRef = useRef<(() => void) | null>(null);
+  const skipNextAutoSaveRef = useRef(false);
+  const langInitializedRef = useRef(false);
+
+  const cancelLiveSyncRetries = useCallback(() => {
+    liveSyncRetryCancelRef.current?.();
+    liveSyncRetryCancelRef.current = null;
+  }, []);
+
   useEffect(() => {
     if (!loaded || !lotteryLiveSync) {
       liveSyncSchedulerRef.current?.cancel();
+      cancelLiveSyncRetries();
       return;
     }
     liveSyncSchedulerRef.current?.schedule();
-  }, [guests, tables, loaded, lotteryLiveSync]);
+  }, [guests, tables, loaded, lotteryLiveSync, cancelLiveSyncRetries]);
 
   useEffect(() => {
     return () => {
       liveSyncSchedulerRef.current?.cancel();
+      cancelLiveSyncRetries();
     };
-  }, []);
+  }, [cancelLiveSyncRetries]);
 
   const setLotteryLiveSync = (enabled: boolean) => {
     if (typeof window === 'undefined') return;
@@ -311,22 +325,37 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   };
 
   const flushLotteryLiveSyncFromRefs = useCallback(() => {
-    postLotteryLiveSyncWithRetry(guestsRef.current, tablesRef.current);
-  }, []);
+    cancelLiveSyncRetries();
+    liveSyncRetryCancelRef.current = postLotteryLiveSyncWithRetry(() => ({
+      guests: guestsRef.current,
+      tables: tablesRef.current,
+    }));
+  }, [cancelLiveSyncRetries]);
 
   useEffect(() => {
-    if (!lotteryLiveSync) return;
-    const flush = () => postLotteryLiveSyncWithRetry(guestsRef.current, tablesRef.current);
-    return listenLotteryLiveSyncReady(flush);
-  }, [lotteryLiveSync]);
+    if (!lotteryLiveSync) {
+      cancelLiveSyncRetries();
+      return;
+    }
+    const stopListening = listenLotteryLiveSyncReady(flushLotteryLiveSyncFromRefs);
+    return () => {
+      stopListening();
+      cancelLiveSyncRetries();
+    };
+  }, [lotteryLiveSync, flushLotteryLiveSyncFromRefs, cancelLiveSyncRetries]);
 
   // Update HTML lang attribute and localStorage when language changes
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    
+    if (!langInitializedRef.current) {
+      langInitializedRef.current = true;
+      document.documentElement.lang = language;
+      return;
+    }
+
     document.documentElement.lang = language;
     localStorage.setItem('preferredLanguage', language);
-    
+
     // Update URL parameter without page reload
     const url = new URL(window.location.href);
     url.searchParams.set('lang', language);
@@ -336,6 +365,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   /** Debounce disk writes — tight loops (drag, batch edits) were blocking the main thread. */
   useEffect(() => {
     if (!loaded || typeof window === 'undefined') return;
+    if (skipNextAutoSaveRef.current) {
+      skipNextAutoSaveRef.current = false;
+      return;
+    }
     const id = window.setTimeout(() => {
       const plan: SeatingPlan = {
         guests,
@@ -366,12 +399,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const trimmedTo = to.trim();
     if (!trimmedFrom || !trimmedTo || trimmedFrom === trimmedTo) return 0;
 
-    let affected = 0;
+    const affected = guestsRef.current.reduce(
+      (count, g) => count + (g.tags.includes(trimmedFrom) ? 1 : 0),
+      0,
+    );
+    if (affected === 0) return 0;
+
     maybeSnapshotForUndo();
     setGuests((prev) =>
       prev.map((g) => {
         if (!g.tags.includes(trimmedFrom)) return g;
-        affected++;
         const seen = new Set<string>();
         const tags = g.tags
           .map((tag) => (tag === trimmedFrom ? trimmedTo : tag))
@@ -486,6 +523,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       t.preview.deleteConfirm,
       () => {
         maybeSnapshotForUndo();
+        skipNextAutoSaveRef.current = true;
         setGuests([]);
         setTables([]);
         storageCore.clearPlan();
@@ -1052,11 +1090,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <Modal
           isOpen={modalState.isOpen}
           onClose={closeModal}
-          onConfirm={
-            modalState.type === 'confirm'
-              ? handleModalConfirm
-              : modalState.onConfirm
-          }
+          onConfirm={handleModalConfirm}
           title={modalState.title}
           message={modalState.message}
           type={modalState.type}

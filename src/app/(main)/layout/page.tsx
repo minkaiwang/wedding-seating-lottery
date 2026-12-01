@@ -188,7 +188,10 @@ export default function LayoutPage() {
               min="5"
               max="50"
               value={roomWidth}
-              onChange={(e) => setRoomWidth(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isFinite(v) && v >= 5 && v <= 50) setRoomWidth(v);
+              }}
               className="w-full px-3 md:px-4 py-2 text-sm md:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 text-gray-900"
             />
           </div>
@@ -201,7 +204,10 @@ export default function LayoutPage() {
               min="5"
               max="50"
               value={roomHeight}
-              onChange={(e) => setRoomHeight(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isFinite(v) && v >= 5 && v <= 50) setRoomHeight(v);
+              }}
               className="w-full px-3 md:px-4 py-2 text-sm md:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 text-gray-900"
             />
           </div>
@@ -335,6 +341,7 @@ export default function LayoutPage() {
 
             <div
               ref={roomRef}
+              onDragOver={(e) => e.preventDefault()}
               className="relative overflow-visible rounded-lg border-2 border-gray-300 bg-gray-50 md:border-4"
               style={{
                 minHeight: `${Math.min(roomHeight * 20, 400)}px`,

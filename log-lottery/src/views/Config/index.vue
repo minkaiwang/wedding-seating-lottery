@@ -32,7 +32,7 @@ function skip(path: string) {
 </script>
 
 <template>
-  <div class="flex w-full min-h-0 flex-col gap-4 pb-6 md:flex-row md:gap-0 md:pb-8">
+  <div class="flex w-full min-h-0 flex-col gap-4 pt-12 pb-6 md:flex-row md:gap-0 md:pt-11 md:pb-8">
     <div class="m-0 w-full shrink-0 md:mr-3 md:w-56 md:min-w-56">
       <router-link
         to="/log-lottery"
@@ -54,7 +54,7 @@ function skip(path: string) {
                         href="#"
                         class="block rounded-lg px-2 py-1.5 transition-colors hover:bg-base-300/60"
                         :class="subSubItem.name === route.name ? 'bg-primary/15 font-semibold text-primary' : ''"
-                        @click.prevent="skip(subItem.path)"
+                        @click.prevent="skip(subSubItem.path)"
                       >{{
                         subSubItem.meta!.title }}</a>
                     </li>

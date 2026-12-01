@@ -67,19 +67,36 @@ export function listenLotteryLiveSyncReady(onReady: () => void): () => void {
   return () => window.removeEventListener('message', onMessage);
 }
 
-/** 首次同步：立即推送 + 短延迟重试，应对 iframe load 早于 Vue listener 的竞态 */
+/** 首次同步：立即推送 + 短延迟重试（每次实时读取最新快照），返回取消函数以防卸载后或关开关后仍发出旧包 */
 export function postLotteryLiveSyncWithRetry(
-  guests: Guest[],
-  tables: Table[],
+  getSnapshot: () => { guests: Guest[]; tables: Table[] },
   delaysMs: number[] = [0, 600, 1800],
-): void {
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const timerIds: number[] = [];
+  let cancelled = false;
+
+  const sendCurrent = () => {
+    if (cancelled) return;
+    const { guests, tables } = getSnapshot();
+    postLotteryLiveSync(guests, tables);
+  };
+
   for (const ms of delaysMs) {
     if (ms === 0) {
-      postLotteryLiveSync(guests, tables);
+      sendCurrent();
     } else {
-      window.setTimeout(() => postLotteryLiveSync(guests, tables), ms);
+      timerIds.push(window.setTimeout(sendCurrent, ms));
     }
   }
+
+  return () => {
+    cancelled = true;
+    for (const id of timerIds) {
+      window.clearTimeout(id);
+    }
+    timerIds.length = 0;
+  };
 }
 
 /**

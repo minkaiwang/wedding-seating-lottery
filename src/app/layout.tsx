@@ -69,15 +69,13 @@ export default function RootLayout({
   return (
     <html lang="zh-Hans" suppressHydrationWarning>
       <head>
-        <link rel="dns-prefetch" href="https://www.google-analytics.com" />
-
         {/* Multi-language support hints */}
         <meta name="available-languages" content="zh,en,hr,es,de,fr" />
         <meta name="default-language" content="zh" />
       </head>
       <body className="antialiased">
         {children}
-        <Analytics />
+        {process.env.VERCEL === '1' && <Analytics />}
         <DevToolsIndicatorZh />
       </body>
     </html>

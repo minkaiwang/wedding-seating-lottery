@@ -1,6 +1,6 @@
 /**
  * Origins allowed to postMessage into log-lottery (import bridge + live sync).
- * Override with `VITE_WEDDING_SEATING_ORIGINS` (comma-separated) for other deployments.
+ * Append production origins via `VITE_WEDDING_SEATING_ORIGINS` (comma-separated).
  */
 export const DEFAULT_WEDDING_SEATING_ORIGINS: readonly string[] = [
     'http://localhost:3001',
@@ -9,7 +9,6 @@ export const DEFAULT_WEDDING_SEATING_ORIGINS: readonly string[] = [
     'http://127.0.0.1:3000',
     'http://localhost:3002',
     'http://127.0.0.1:3002',
-    'https://wedding-seating-plan-pearl.vercel.app',
 ]
 
 export function allowedWeddingSeatingOrigins(): string[] {

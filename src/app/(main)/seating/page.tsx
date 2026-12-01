@@ -462,8 +462,10 @@ function DroppableTable({
           >
             <span className="text-sm font-medium text-gray-900">{guest.name}</span>
             <button
+              type="button"
               onClick={() => onRemoveGuest(guest.id)}
-              className="text-red-600 hover:bg-red-50 px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+              aria-label={`${t.guests.delete} ${guest.name}`}
+              className="text-red-600 hover:bg-red-50 px-2 py-1 rounded opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 transition-opacity text-xs cursor-pointer"
             >
               ✕
             </button>

@@ -25,7 +25,18 @@ class IndexDb {
     }
 
     setAllData(tableName: string, data: DbData[]) {
-        this.dbStore[tableName].bulkAdd(data)
+        return this.dbStore[tableName].bulkPut(data)
+    }
+
+    /** Atomically clear and write a table inside a single IndexedDB transaction. */
+    replaceAllData(tableName: string, data: DbData[]) {
+        const table = this.dbStore[tableName]
+        return this.dbStore.transaction('rw', table, async () => {
+            await table.clear()
+            if (data.length > 0) {
+                await table.bulkPut(data)
+            }
+        })
     }
 
     /**
@@ -44,12 +55,12 @@ class IndexDb {
             data.id = uuidv4()
         }
 
-        this.dbStore[tableName].add(data)
+        return this.dbStore[tableName].put(data)
     }
 
     // 更新单条数据
     updateData(tableName: string, data: Partial<DbData>) {
-        this.dbStore[tableName].update(data.id, data)
+        return this.dbStore[tableName].update(data.id, data)
     }
 
     /**
@@ -66,7 +77,7 @@ class IndexDb {
      * @description 删除单条数据
      */
     deleteData(tableName: string, data: Partial<DbData>) {
-        this.dbStore[tableName].delete(data.id)
+        return this.dbStore[tableName].delete(data.id)
     }
 
     /**

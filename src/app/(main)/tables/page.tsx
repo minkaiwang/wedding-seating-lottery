@@ -2,10 +2,22 @@
 
 import { useState } from 'react';
 import { filterTablesBySearchQuery } from '@/lib/tableListFilter';
+import { formatTableNameFromSequence, shouldSkipTableNumberFour } from '@/lib/tableNumbering';
+import { PLAN_LIMITS } from '@/lib/planImport';
 import { useApp } from '@/contexts/seating-app';
 
+function parseValidCapacity(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > PLAN_LIMITS.maxTableCapacity) {
+    return null;
+  }
+  return parsed;
+}
+
 export default function TablesPage() {
-  const { tables, addTable, updateTable, deleteTable, guests, t, showConfirm } = useApp();
+  const { tables, addTable, updateTable, deleteTable, guests, t, language, showConfirm, showAlert } = useApp();
   const [name, setName] = useState('');
   const [type, setType] = useState<'round' | 'rectangle'>('round');
   const [capacity, setCapacity] = useState('8');
@@ -17,12 +29,20 @@ export default function TablesPage() {
 
   const handleAddTable = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !capacity) return;
+    const trimmedName = name.trim();
+    const validCap = parseValidCapacity(capacity);
+    if (!trimmedName || validCap === null) {
+      showAlert(
+        t.tables.addTable,
+        `${t.tables.tableName} / ${t.tables.capacity} (1–${PLAN_LIMITS.maxTableCapacity})`,
+      );
+      return;
+    }
 
     addTable({
-      name: name.trim(),
+      name: trimmedName,
       type,
-      capacity: parseInt(capacity),
+      capacity: validCap,
       guests: [],
     });
 
@@ -41,16 +61,55 @@ export default function TablesPage() {
   };
 
   const saveEdit = () => {
-    if (editingId) {
-      updateTable(editingId, {
-        name: editName.trim(),
-        type: editType,
-        capacity: parseInt(editCapacity),
-      });
-      setEditingId(null);
-      setEditName('');
-      setEditCapacity('8');
+    if (!editingId) return;
+    const trimmedName = editName.trim();
+    const validCap = parseValidCapacity(editCapacity);
+    if (!trimmedName || validCap === null) {
+      showAlert(
+        t.tables.tableName,
+        `${t.tables.tableName} / ${t.tables.capacity} (1–${PLAN_LIMITS.maxTableCapacity})`,
+      );
+      return;
     }
+    updateTable(editingId, {
+      name: trimmedName,
+      type: editType,
+      capacity: validCap,
+    });
+    setEditingId(null);
+    setEditName('');
+    setEditCapacity('8');
+  };
+
+  const nextStandardTableName = () => {
+    const existingNames = new Set(tables.map((tab) => tab.name.trim()));
+    const skipFour = shouldSkipTableNumberFour(language);
+    let seq = 1;
+    while (seq <= tables.length + 100) {
+      const candidate = formatTableNameFromSequence(
+        seq,
+        t.seating.autoAssignMixedTableName,
+        skipFour,
+      );
+      if (!existingNames.has(candidate)) return candidate;
+      seq++;
+    }
+    return formatTableNameFromSequence(
+      tables.length + 1,
+      t.seating.autoAssignMixedTableName,
+      skipFour,
+    );
+  };
+
+  const nextVipTableName = () => {
+    const existingNames = new Set(tables.map((tab) => tab.name.trim()));
+    let seq = 1;
+    while (seq <= tables.length + 100) {
+      const candidate = `VIP ${seq}`;
+      if (!existingNames.has(candidate)) return candidate;
+      seq++;
+    }
+    return `VIP ${tables.length + 1}`;
   };
 
   const cancelEdit = () => {
@@ -137,16 +196,21 @@ export default function TablesPage() {
       {/* Quick Add Buttons */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
         {[
-          { name: t.tables.namePlaceholder, type: 'round' as const, capacity: 8 },
-          { name: t.tables.namePlaceholder.replace('1', '2'), type: 'round' as const, capacity: 10 },
-          { name: 'VIP ' + t.tables.namePlaceholder.split(' ')[0], type: 'rectangle' as const, capacity: 6 },
-          { name: t.tables.brideGroom, type: 'rectangle' as const, capacity: 2 },
+          { label: t.tables.round.replace(/^[🔵🟦]\s*/u, ''), kind: 'standard' as const, type: 'round' as const, capacity: 8 },
+          { label: t.tables.round.replace(/^[🔵🟦]\s*/u, ''), kind: 'standard' as const, type: 'round' as const, capacity: 10 },
+          { label: 'VIP', kind: 'vip' as const, type: 'rectangle' as const, capacity: 6 },
+          { label: t.tables.brideGroom, kind: 'fixed' as const, type: 'rectangle' as const, capacity: 2 },
         ].map((preset, idx) => (
           <button
             key={idx}
+            type="button"
             onClick={() => {
-              const num = tables.filter(t => t.name.startsWith(preset.name.split(' ')[0])).length + 1;
-              const tableName = preset.name.includes('Stol') || preset.name.includes('Table') ? `${preset.name.split(' ')[0]} ${num}` : preset.name;
+              const tableName =
+                preset.kind === 'standard'
+                  ? nextStandardTableName()
+                  : preset.kind === 'vip'
+                    ? nextVipTableName()
+                    : preset.label;
               addTable({
                 name: tableName,
                 type: preset.type,
@@ -156,7 +220,7 @@ export default function TablesPage() {
             }}
             className="px-3 md:px-4 py-2 md:py-3 cursor-pointer bg-rose-100 hover:bg-rose-200 border-2 border-rose-300 rounded-lg transition-colors text-xs md:text-sm font-semibold text-gray-900"
           >
-            {preset.type === 'round' ? '🔵' : '🟦'} <span className="hidden sm:inline">{preset.name}</span><span className="sm:hidden">{preset.name.split(' ')[0]}</span> ({preset.capacity})
+            {preset.type === 'round' ? '🔵' : '🟦'} <span>{preset.label}</span> ({preset.capacity})
           </button>
         ))}
       </div>

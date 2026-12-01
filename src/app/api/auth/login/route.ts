@@ -63,8 +63,17 @@ export async function POST(req: Request) {
     );
   }
 
-  const user = await prisma.user.findUnique({ where: { username } });
-  if (!user || !bcrypt.compareSync(password, user.passwordHash)) {
+  let user: { username: string; passwordHash: string } | null;
+  try {
+    user = await prisma.user.findUnique({ where: { username } });
+  } catch {
+    return NextResponse.json(
+      { error: 'Database is currently unavailable', code: 'DATABASE_ERROR' },
+      { status: 503 },
+    );
+  }
+  const passwordValid = user ? await bcrypt.compare(password, user.passwordHash) : false;
+  if (!user || !passwordValid) {
     recordLoginFailure(clientKey);
     return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
   }

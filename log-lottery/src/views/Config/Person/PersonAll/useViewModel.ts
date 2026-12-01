@@ -54,49 +54,84 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
     /// 开始导入
     async function startWorker(data: string) {
         loading?.show()
-        getExcelTemplateContent()
-        sendWorkerMessage({ type: 'start', data, templateData: await getExcelTemplateContent() })
+        let templateData: ArrayBuffer | null = null
+        try {
+            templateData = await getExcelTemplateContent()
+        }
+        catch {
+            // Worker will fall back to built-in template headers if template file fails to load.
+            templateData = null
+        }
+        sendWorkerMessage({ type: 'start', data, templateData })
     }
     /**
      * 获取用户数据
      */
     async function handleFileChange(e: Event) {
+        const files = (e.target as HTMLInputElement).files
+        const file = files?.[0]
+        if (!file)
+            return
         if (worker) {
             worker.onmessage = (e) => {
-                if (e.data.type === 'done') {
-                    clearSyncExclusions()
-                    personConfig.resetPerson()
-                    personConfig.addNotPersonList(e.data.data)
-                    // 提示导入成功
-                    toast.open({
-                        message: t('error.importSuccess'),
-                        type: 'success',
-                        position: 'top-right',
-                    })
-                    // 导入成功后清空file input
-                    clearFileInput()
-                }
-                if (e.data.type === 'error') {
-                    if (e.data.message === 'not right template') {
+                try {
+                    if (e.data.type === 'done') {
+                        clearSyncExclusions()
+                        void personConfig.replacePersonList(e.data.data)
+                        // 提示导入成功
                         toast.open({
-                            message: t('error.excelFileError'),
-                            type: 'error',
+                            message: t('error.importSuccess'),
+                            type: 'success',
                             position: 'top-right',
                         })
-                        return
+                        // 导入成功后清空file input
+                        clearFileInput()
                     }
-                    toast.open({
-                        message: e.data.message || t('error.importFail'),
-                        type: 'error',
-                        position: 'top-right',
-                    })
-                    // toast.warning(e.data.message || '导入错误')
+                    else if (e.data.type === 'error') {
+                        if (e.data.message === 'not right template') {
+                            toast.open({
+                                message: t('error.excelFileError'),
+                                type: 'error',
+                                position: 'top-right',
+                            })
+                        }
+                        else {
+                            toast.open({
+                                message: e.data.message || t('error.importFail'),
+                                type: 'error',
+                                position: 'top-right',
+                            })
+                        }
+                        clearFileInput()
+                    }
                 }
+                finally {
+                    loading?.hide()
+                }
+            }
+            worker.onerror = () => {
                 loading?.hide()
+                clearFileInput()
+                toast.open({
+                    message: t('error.importFail'),
+                    type: 'error',
+                    position: 'top-right',
+                })
             }
         }
-        const dataBinary = await readFileBinary(((e.target as HTMLInputElement).files as FileList)[0]!)
-        startWorker(dataBinary)
+        try {
+            const dataBinary = await readFileBinary(file)
+            await startWorker(dataBinary)
+        }
+        catch {
+            loading?.hide()
+            clearFileInput()
+            toast.open({
+                message: t('error.importFail'),
+                type: 'error',
+                position: 'top-right',
+            })
+        }
     }
     // 清空file input
     function clearFileInput() {
@@ -109,65 +144,65 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
         const templateFileName = i18n.global.t('data.xlsxName')
         const fileUrl = `${baseUrl}${templateFileName}`
         fetch(fileUrl)
-            .then(res => res.blob())
+            .then((res) => {
+                if (!res.ok)
+                    throw new Error(`HTTP ${res.status}`)
+                return res.blob()
+            })
             .then((blob) => {
                 const url = window.URL.createObjectURL(blob)
                 const a = document.createElement('a')
                 a.href = url
                 a.download = templateFileName
                 a.click()
+                window.setTimeout(() => window.URL.revokeObjectURL(url), 1000)
                 toast.open({
                     message: t('error.downloadSuccess'),
                     type: 'success',
                     position: 'top-right',
                 })
             })
-    }
-    // 导出数据
-    function exportData() {
-        let data = JSON.parse(JSON.stringify(allPersonList.value))
-        // 排除一些字段
-        for (let i = 0; i < data.length; i++) {
-            delete data[i].x
-            delete data[i].y
-            delete data[i].id
-            delete data[i].createTime
-            delete data[i].updateTime
-            delete data[i].prizeId
-            // 修改字段名称
-            if (data[i].isWin) {
-                data[i].isWin = i18n.global.t('data.yes')
-            }
-            else {
-                data[i].isWin = i18n.global.t('data.no')
-            }
-            // 格式化数组为
-            data[i].prizeTime = data[i].prizeTime.join(',')
-            data[i].prizeName = data[i].prizeName.join(',')
-        }
-        let dataString = JSON.stringify(data)
-        dataString = dataString
-            .replaceAll(/uid/g, i18n.global.t('data.number'))
-            .replaceAll(/isWin/g, i18n.global.t('data.isWin'))
-            .replaceAll(/department/g, i18n.global.t('data.department'))
-            .replaceAll(/name/g, i18n.global.t('data.name'))
-            .replaceAll(/identity/g, i18n.global.t('data.identity'))
-            .replaceAll(/prizeName/g, i18n.global.t('data.prizeName'))
-            .replaceAll(/prizeTime/g, i18n.global.t('data.prizeTime'))
-
-        data = JSON.parse(dataString)
-
-        if (data.length > 0) {
-            const dataBinary = XLSX.utils.json_to_sheet(data)
-            const dataBinaryBinary = XLSX.utils.book_new()
-            XLSX.utils.book_append_sheet(dataBinaryBinary, dataBinary, 'Sheet1')
-            XLSX.writeFile(dataBinaryBinary, 'data.xlsx')
-            toast.open({
-                message: t('error.exportSuccess'),
-                type: 'success',
-                position: 'top-right',
+            .catch(() => {
+                toast.open({
+                    message: t('error.importFail'),
+                    type: 'error',
+                    position: 'top-right',
+                })
             })
-        }
+    }
+    // 导出数据（按字段映射构造表头，避免全局字符串替换误伤宾客姓名或部门内容）
+    function exportData() {
+        if (allPersonList.value.length === 0)
+            return
+        const colUid = i18n.global.t('data.number')
+        const colName = i18n.global.t('data.name')
+        const colDept = i18n.global.t('data.department')
+        const colIdentity = i18n.global.t('data.identity')
+        const colIsWin = i18n.global.t('data.isWin')
+        const colPrizeName = i18n.global.t('data.prizeName')
+        const colPrizeTime = i18n.global.t('data.prizeTime')
+        const yesLabel = i18n.global.t('data.yes')
+        const noLabel = i18n.global.t('data.no')
+
+        const rows = allPersonList.value.map(person => ({
+            [colUid]: person.uid ?? '',
+            [colName]: person.name ?? '',
+            [colDept]: person.department ?? '',
+            [colIdentity]: person.identity ?? '',
+            [colIsWin]: person.isWin ? yesLabel : noLabel,
+            [colPrizeName]: Array.isArray(person.prizeName) ? person.prizeName.join(', ') : '',
+            [colPrizeTime]: Array.isArray(person.prizeTime) ? person.prizeTime.join(', ') : '',
+        }))
+
+        const ws = XLSX.utils.json_to_sheet(rows)
+        const wb = XLSX.utils.book_new()
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1')
+        XLSX.writeFile(wb, 'data.xlsx')
+        toast.open({
+            message: t('error.exportSuccess'),
+            type: 'success',
+            position: 'top-right',
+        })
     }
 
     function resetData() {

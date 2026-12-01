@@ -18,9 +18,11 @@ export const usePersonConfig = defineStore('person', () => {
         allPersonList: [] as IPersonConfig[],
         alreadyPersonList: [] as IPersonConfig[],
     })
-    /** 防止 IndexedDB 异步 hydration 覆盖 merge / 导入后的内存状态 */
+    /** 防止 IndexedDB 异步 hydration 覆盖显式全量重置/导入后的内存状态 */
     let suppressDbHydration = false
-    Promise.all([
+    let dbWriteChain: Promise<void> = Promise.resolve()
+
+    const hydrationPromise: Promise<void> = Promise.all([
         personDb.getDataSortedByDateTime('allPersonList', 'createTime'),
         personDb.getAllData('alreadyPersonList'),
     ]).then(([all, already]) => {
@@ -28,10 +30,22 @@ export const usePersonConfig = defineStore('person', () => {
             personConfig.value.allPersonList = all
             personConfig.value.alreadyPersonList = already
         }
+    }).catch(() => {
+        // Ignore cold-start read errors so the UI stays usable.
     })
 
     function markPersonStoreWritten() {
         suppressDbHydration = true
+    }
+
+    function enqueueDbWrite(task: () => Promise<unknown>): Promise<void> {
+        const next = dbWriteChain.then(() => task().then(() => undefined))
+        dbWriteChain = next.catch(() => undefined)
+        return next
+    }
+
+    function clonePlainList(list: IPersonConfig[]): IPersonConfig[] {
+        return list.map(item => JSON.parse(JSON.stringify(toRaw(item))) as IPersonConfig)
     }
 
     // NOTE: getter
@@ -72,7 +86,20 @@ export const usePersonConfig = defineStore('person', () => {
         personList.forEach((item: IPersonConfig) => {
             personConfig.value.allPersonList.push(item)
         })
-        personDb.setAllData('allPersonList', personList)
+        const snapshot = clonePlainList(personList)
+        void enqueueDbWrite(() => personDb.setAllData('allPersonList', snapshot))
+    }
+
+    /** Atomically replace the entire person list (used by bridge & Excel imports). */
+    function replacePersonList(personList: IPersonConfig[]): Promise<void> {
+        markPersonStoreWritten()
+        personConfig.value.allPersonList = [...personList]
+        personConfig.value.alreadyPersonList = []
+        const snapshot = clonePlainList(personList)
+        return enqueueDbWrite(async () => {
+            await personDb.replaceAllData('allPersonList', snapshot)
+            await personDb.deleteAll('alreadyPersonList')
+        })
     }
     // 添加数据
     function addOnePerson(person: IPersonConfig[]) {
@@ -146,11 +173,14 @@ export const usePersonConfig = defineStore('person', () => {
     }
     // 删除所有人员
     function deleteAllPerson() {
+        markPersonStoreWritten()
         personConfig.value.allPersonList = []
         personConfig.value.alreadyPersonList = []
         clearSyncExclusions()
-        personDb.deleteAll('allPersonList')
-        personDb.deleteAll('alreadyPersonList')
+        return enqueueDbWrite(async () => {
+            await personDb.deleteAll('allPersonList')
+            await personDb.deleteAll('alreadyPersonList')
+        })
     }
 
     // 删除所有人员
@@ -158,8 +188,10 @@ export const usePersonConfig = defineStore('person', () => {
         markPersonStoreWritten()
         personConfig.value.allPersonList = []
         personConfig.value.alreadyPersonList = []
-        personDb.deleteAll('allPersonList')
-        personDb.deleteAll('alreadyPersonList')
+        return enqueueDbWrite(async () => {
+            await personDb.deleteAll('allPersonList')
+            await personDb.deleteAll('alreadyPersonList')
+        })
     }
     // 重置已中奖人员
     function resetAlreadyPerson() {
@@ -171,96 +203,105 @@ export const usePersonConfig = defineStore('person', () => {
             item.prizeId = []
         })
         personConfig.value.alreadyPersonList = []
-        const allPersonListRaw = toRaw(personConfig.value.allPersonList)
-        personDb.deleteAll('allPersonList')
-        personDb.setAllData('allPersonList', allPersonListRaw)
-        personDb.deleteAll('alreadyPersonList')
+        const snapshot = clonePlainList(personConfig.value.allPersonList)
+        return enqueueDbWrite(async () => {
+            await personDb.replaceAllData('allPersonList', snapshot)
+            await personDb.deleteAll('alreadyPersonList')
+        })
     }
 
-    /** 婚礼座位实时同步：合并名单，保留抽奖端删除记录与中奖项 */
-    function mergeFromSeatingPlanner(incomingRows: Array<Record<string, unknown>>) {
-        markPersonStoreWritten()
-        const exclusions = readSyncExclusions()
-        const effective = incomingRows.filter((row) => {
-            return !exclusions.has(seatingPersonKey({
-                plannerGuestId: row.plannerGuestId,
-                uid: row.uid,
-                name: typeof row.name === 'string' ? row.name : undefined,
-                department: row.department,
-                identity: row.identity,
-            }))
-        })
-
-        if (effective.length === 0) {
-            if (incomingRows.length === 0)
-                resetPerson()
-            return
-        }
-
-        const existingByKey = new Map<string, IPersonConfig>()
-        const legacyByKey = new Map<string, IPersonConfig>()
-        for (const person of personConfig.value.allPersonList) {
-            const key = seatingPersonKey(person)
-            existingByKey.set(key, person)
-            if (person.plannerGuestId == null || String(person.plannerGuestId).trim() === '') {
-                legacyByKey.set(key, person)
+    /** 婚礼座位实时同步：合并名单，保留抽奖端删除记录与中奖项（先等冷启动 hydration 完成再原子写盘） */
+    function mergeFromSeatingPlanner(incomingRows: Array<Record<string, unknown>>): Promise<void> {
+        return enqueueDbWrite(async () => {
+            if (!suppressDbHydration) {
+                await hydrationPromise
             }
-        }
-
-        const nextList: IPersonConfig[] = []
-        for (const row of effective) {
-            const name = String(row.name).trim()
-            const key = seatingPersonKey({
-                plannerGuestId: row.plannerGuestId,
-                uid: row.uid,
-                name,
-                department: row.department,
-                identity: row.identity,
+            markPersonStoreWritten()
+            const exclusions = readSyncExclusions()
+            const effective = incomingRows.filter((row) => {
+                return !exclusions.has(seatingPersonKey({
+                    plannerGuestId: row.plannerGuestId,
+                    uid: row.uid,
+                    name: typeof row.name === 'string' ? row.name : undefined,
+                    department: row.department,
+                    identity: row.identity,
+                }))
             })
-            let existing = existingByKey.get(key)
-            if (!existing && row.plannerGuestId != null && String(row.plannerGuestId).trim() !== '') {
-                const legacyKey = seatingPersonKey({
+
+            if (effective.length === 0) {
+                if (incomingRows.length === 0) {
+                    personConfig.value.allPersonList = []
+                    personConfig.value.alreadyPersonList = []
+                    await personDb.deleteAll('allPersonList')
+                    await personDb.deleteAll('alreadyPersonList')
+                }
+                return
+            }
+
+            const existingByKey = new Map<string, IPersonConfig>()
+            const legacyByKey = new Map<string, IPersonConfig>()
+            for (const person of personConfig.value.allPersonList) {
+                const key = seatingPersonKey(person)
+                existingByKey.set(key, person)
+                if (person.plannerGuestId == null || String(person.plannerGuestId).trim() === '') {
+                    legacyByKey.set(key, person)
+                }
+            }
+
+            const nextList: IPersonConfig[] = []
+            for (const row of effective) {
+                const name = String(row.name).trim()
+                const key = seatingPersonKey({
+                    plannerGuestId: row.plannerGuestId,
+                    uid: row.uid,
                     name,
                     department: row.department,
                     identity: row.identity,
                 })
-                existing = legacyByKey.get(legacyKey)
+                let existing = existingByKey.get(key)
+                if (!existing && row.plannerGuestId != null && String(row.plannerGuestId).trim() !== '') {
+                    const legacyKey = seatingPersonKey({
+                        name,
+                        department: row.department,
+                        identity: row.identity,
+                    })
+                    existing = legacyByKey.get(legacyKey)
+                    if (existing) {
+                        existing.plannerGuestId = String(row.plannerGuestId)
+                        existingByKey.set(key, existing)
+                    }
+                }
                 if (existing) {
-                    existing.plannerGuestId = String(row.plannerGuestId)
-                    existingByKey.set(key, existing)
+                    existing.name = name
+                    existing.department = row.department != null ? String(row.department) : ''
+                    existing.identity = row.identity != null ? String(row.identity) : ''
+                    if (row.plannerGuestId != null)
+                        existing.plannerGuestId = String(row.plannerGuestId)
+                    if (row.uid != null)
+                        existing.uid = String(row.uid)
+                    if (row.avatar != null)
+                        existing.avatar = String(row.avatar)
+                    nextList.push(existing)
+                }
+                else {
+                    const copy = [{ ...row, name }]
+                    const processed = addOtherInfo(copy)[0] as IPersonConfig
+                    if (row.plannerGuestId != null)
+                        processed.plannerGuestId = String(row.plannerGuestId)
+                    nextList.push(processed)
                 }
             }
-            if (existing) {
-                existing.name = name
-                existing.department = row.department != null ? String(row.department) : ''
-                existing.identity = row.identity != null ? String(row.identity) : ''
-                if (row.plannerGuestId != null)
-                    existing.plannerGuestId = String(row.plannerGuestId)
-                if (row.uid != null)
-                    existing.uid = String(row.uid)
-                if (row.avatar != null)
-                    existing.avatar = String(row.avatar)
-                nextList.push(existing)
-            }
-            else {
-                const copy = [{ ...row, name }]
-                const processed = addOtherInfo(copy)[0] as IPersonConfig
-                if (row.plannerGuestId != null)
-                    processed.plannerGuestId = String(row.plannerGuestId)
-                nextList.push(processed)
-            }
-        }
 
-        personConfig.value.allPersonList = nextList
-        const nextIds = new Set(nextList.map(p => p.id))
-        personConfig.value.alreadyPersonList = personConfig.value.alreadyPersonList.filter(p => nextIds.has(p.id))
+            personConfig.value.allPersonList = nextList
+            const nextIds = new Set(nextList.map(p => p.id))
+            const nextAlready = personConfig.value.alreadyPersonList.filter(p => nextIds.has(p.id))
+            personConfig.value.alreadyPersonList = nextAlready
 
-        personDb.deleteAll('allPersonList')
-        personDb.setAllData('allPersonList', nextList)
-        personDb.deleteAll('alreadyPersonList')
-        for (const person of personConfig.value.alreadyPersonList) {
-            personDb.setData('alreadyPersonList', toRaw(person))
-        }
+            const allSnapshot = clonePlainList(nextList)
+            const alreadySnapshot = clonePlainList(nextAlready)
+            await personDb.replaceAllData('allPersonList', allSnapshot)
+            await personDb.replaceAllData('alreadyPersonList', alreadySnapshot)
+        })
     }
 
     function setDefaultPersonList() {
@@ -292,6 +333,7 @@ export const usePersonConfig = defineStore('person', () => {
         getAlreadyPersonDetail,
         getNotPersonList,
         addNotPersonList,
+        replacePersonList,
         addOnePerson,
         addAlreadyPersonList,
         moveAlreadyToNot,

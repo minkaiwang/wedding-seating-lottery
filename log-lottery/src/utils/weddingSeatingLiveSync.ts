@@ -84,6 +84,11 @@ export function setupWeddingSeatingLiveSync(): () => void {
     const personConfig = useStore().personConfig
     let lastAppliedSeq = 0
     let disposed = false
+    let syncQueue: Promise<void> = Promise.resolve()
+
+    function enqueue(task: () => Promise<void>) {
+        syncQueue = syncQueue.then(task).catch(() => undefined)
+    }
 
     function onMessage(e: MessageEvent) {
         if (disposed)
@@ -97,78 +102,90 @@ export function setupWeddingSeatingLiveSync(): () => void {
 
         const seq = e.data?.seq
         const hasSeq = typeof seq === 'number' && Number.isFinite(seq)
-        if (hasSeq && seq <= lastAppliedSeq) {
-            liveSyncDebugStale('skip stale message', { seq, lastAppliedSeq })
-            return
-        }
-
         const metaGuestCount = e.data?.guestCount
         const metaTableCount = e.data?.tableCount
         const metaPlannerTotal = e.data?.plannerGuestTotal
         const metaSentAt = e.data?.sentAt
-        const sentAtMs = typeof metaSentAt === 'number' && Number.isFinite(metaSentAt) ? metaSentAt : undefined
-        const latencyMs = sentAtMs !== undefined ? Date.now() - sentAtMs : undefined
-
-        const meta = {
-            seq: hasSeq ? seq : undefined,
-            guestCount: typeof metaGuestCount === 'number' && Number.isFinite(metaGuestCount) ? metaGuestCount : undefined,
-            plannerGuestTotal:
-                typeof metaPlannerTotal === 'number' && Number.isFinite(metaPlannerTotal) ? metaPlannerTotal : undefined,
-            tableCount: typeof metaTableCount === 'number' && Number.isFinite(metaTableCount) ? metaTableCount : undefined,
-            latencyMs: latencyMs !== undefined && Number.isFinite(latencyMs) ? latencyMs : undefined,
-        }
-
+        const rawPersonsLen = Array.isArray(e.data.persons) ? e.data.persons.length : undefined
         const rows = normalizeImportRows(e.data.persons)
 
-        if (
-            liveSyncVerboseFlag()
-            && meta.plannerGuestTotal !== undefined
-            && meta.guestCount !== undefined
-            && meta.plannerGuestTotal > meta.guestCount
-        ) {
-            liveSyncDebugApply('note: planner guest rows exceed sync payload (usually blank names omitted upstream)', {
-                plannerGuestTotal: meta.plannerGuestTotal,
-                guestCount: meta.guestCount,
-            })
-        }
-
-        if (rows.length === 0) {
-            const plannerTotal = meta.plannerGuestTotal ?? 0
-            const guestCountMeta = meta.guestCount ?? 0
-            if (guestCountMeta > 0 || plannerTotal > 0) {
-                liveSyncWarnMismatch('skip empty payload while seating still has guests (bad or transient sync)', {
-                    ...meta,
-                    rawPersonsLen: Array.isArray(e.data.persons) ? e.data.persons.length : undefined,
-                })
+        enqueue(async () => {
+            if (disposed)
+                return
+            if (hasSeq && seq <= lastAppliedSeq) {
+                liveSyncDebugStale('skip stale message', { seq, lastAppliedSeq })
                 return
             }
-            personConfig.resetPerson()
-            if (hasSeq)
-                lastAppliedSeq = seq
-            liveSyncDebugApply('applied empty list (intentional clear)', meta)
-            return
-        }
 
-        if (meta.guestCount !== undefined && meta.guestCount !== rows.length) {
-            liveSyncWarnMismatch('guestCount !== normalized rows', {
-                ...meta,
-                normalizedRows: rows.length,
-                rawPersonsLen: Array.isArray(e.data.persons) ? e.data.persons.length : undefined,
-            })
-        }
+            const sentAtMs = typeof metaSentAt === 'number' && Number.isFinite(metaSentAt) ? metaSentAt : undefined
+            const latencyMs = sentAtMs !== undefined ? Date.now() - sentAtMs : undefined
 
-        try {
-            const copy = rows.map(r => ({ ...r }))
-            personConfig.mergeFromSeatingPlanner(copy)
-            if (hasSeq)
-                lastAppliedSeq = seq
-            liveSyncDebugApply('applied', { ...meta, rowsAccepted: copy.length })
-        }
-        catch (err) {
-            if (import.meta.env.DEV || liveSyncVerboseFlag()) {
-                console.warn('[wedding-seating-live-sync] merge failed', err)
+            const meta = {
+                seq: hasSeq ? seq : undefined,
+                guestCount: typeof metaGuestCount === 'number' && Number.isFinite(metaGuestCount) ? metaGuestCount : undefined,
+                plannerGuestTotal:
+                    typeof metaPlannerTotal === 'number' && Number.isFinite(metaPlannerTotal) ? metaPlannerTotal : undefined,
+                tableCount: typeof metaTableCount === 'number' && Number.isFinite(metaTableCount) ? metaTableCount : undefined,
+                latencyMs: latencyMs !== undefined && Number.isFinite(latencyMs) ? latencyMs : undefined,
             }
-        }
+
+            if (
+                liveSyncVerboseFlag()
+                && meta.plannerGuestTotal !== undefined
+                && meta.guestCount !== undefined
+                && meta.plannerGuestTotal > meta.guestCount
+            ) {
+                liveSyncDebugApply('note: planner guest rows exceed sync payload (usually blank names omitted upstream)', {
+                    plannerGuestTotal: meta.plannerGuestTotal,
+                    guestCount: meta.guestCount,
+                })
+            }
+
+            if (rows.length === 0) {
+                const plannerTotal = meta.plannerGuestTotal ?? 0
+                const guestCountMeta = meta.guestCount ?? 0
+                if (guestCountMeta > 0 || plannerTotal > 0) {
+                    liveSyncWarnMismatch('skip empty payload while seating still has guests (bad or transient sync)', {
+                        ...meta,
+                        rawPersonsLen,
+                    })
+                    return
+                }
+                try {
+                    await personConfig.resetPerson()
+                    if (hasSeq)
+                        lastAppliedSeq = seq
+                    liveSyncDebugApply('applied empty list (intentional clear)', meta)
+                }
+                catch (err) {
+                    if (import.meta.env.DEV || liveSyncVerboseFlag()) {
+                        console.warn('[wedding-seating-live-sync] reset failed', err)
+                    }
+                }
+                return
+            }
+
+            if (meta.guestCount !== undefined && meta.guestCount !== rows.length) {
+                liveSyncWarnMismatch('guestCount !== normalized rows', {
+                    ...meta,
+                    normalizedRows: rows.length,
+                    rawPersonsLen,
+                })
+            }
+
+            try {
+                const copy = rows.map(r => ({ ...r }))
+                await personConfig.mergeFromSeatingPlanner(copy)
+                if (hasSeq)
+                    lastAppliedSeq = seq
+                liveSyncDebugApply('applied', { ...meta, rowsAccepted: copy.length })
+            }
+            catch (err) {
+                if (import.meta.env.DEV || liveSyncVerboseFlag()) {
+                    console.warn('[wedding-seating-live-sync] merge failed', err)
+                }
+            }
+        })
     }
 
     window.addEventListener('message', onMessage)

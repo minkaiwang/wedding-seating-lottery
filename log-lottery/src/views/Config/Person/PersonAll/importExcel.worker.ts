@@ -1,5 +1,9 @@
 import * as XLSX from 'xlsx'
 import { addOtherInfo } from '@/utils'
+import { hasValidPersonImportHeaders } from '@/utils/excelImportValidation'
+
+const FALLBACK_TEMPLATE_HEADERS = ['uid', 'name', 'department', 'identity', 'avatar']
+
 // 定义消息类型
 interface WorkerMessage {
     type: 'start' | 'stop' | 'reset'
@@ -9,43 +13,74 @@ interface WorkerMessage {
 
 let allData: any[] = []
 
-function headersEqual(template: string[], actual: string[]): boolean {
-    return template.length >= actual.length
-      && actual.some(item => template.includes(item))
-}
 // 接收主线程消息
 globalThis.onmessage = async (e: MessageEvent<WorkerMessage>) => {
     switch (e.data.type) {
         case 'start':
         {
-            const fileData = e.data.data
-            const templateData = e.data.templateData
+            try {
+                const fileData = e.data.data
+                const templateData = e.data.templateData
 
-            const workBook = XLSX.read(fileData, { type: 'binary', cellDates: true })
-            const workSheet = workBook.Sheets[workBook.SheetNames[0]]
-            const excelData: object[] = XLSX.utils.sheet_to_json(workSheet)
+                const workBook = XLSX.read(fileData, { type: 'binary', cellDates: true })
+                const firstSheetName = workBook.SheetNames[0]
+                if (!firstSheetName) {
+                    globalThis.postMessage({
+                        type: 'error',
+                        data: null,
+                        message: 'not right template',
+                    })
+                    return
+                }
+                const workSheet = workBook.Sheets[firstSheetName]
+                const excelData: Record<string, unknown>[] = XLSX.utils.sheet_to_json(workSheet)
+                if (excelData.length === 0) {
+                    globalThis.postMessage({
+                        type: 'error',
+                        data: null,
+                        message: 'not right template',
+                    })
+                    return
+                }
 
-            const templateWorkBook = XLSX.read(templateData, { type: 'array', cellDates: true })
-            const templateWorkSheet = templateWorkBook.Sheets[templateWorkBook.SheetNames[0]]
-            const templateExcelData: object[] = XLSX.utils.sheet_to_json(templateWorkSheet)
+                let templateHeader = FALLBACK_TEMPLATE_HEADERS
+                if (templateData) {
+                    try {
+                        const templateWorkBook = XLSX.read(templateData, { type: 'array', cellDates: true })
+                        const templateSheet = templateWorkBook.Sheets[templateWorkBook.SheetNames[0]]
+                        const templateExcelData: Record<string, unknown>[] = XLSX.utils.sheet_to_json(templateSheet)
+                        if (templateExcelData.length > 0) {
+                            templateHeader = Object.keys(templateExcelData[0])
+                        }
+                    }
+                    catch {
+                        // Fall back to known template headers if template file is unreadable.
+                    }
+                }
 
-            const templateHeader = Object.keys(templateExcelData[0])
-            const header = Object.keys(excelData[0])
-
-            if (!headersEqual(templateHeader, header)) {
+                const header = Object.keys(excelData[0])
+                if (!hasValidPersonImportHeaders(templateHeader, header)) {
+                    globalThis.postMessage({
+                        type: 'error',
+                        data: null,
+                        message: 'not right template',
+                    })
+                    return
+                }
+                allData = addOtherInfo(excelData)
+                globalThis.postMessage({
+                    type: 'done',
+                    data: allData,
+                    message: '读取完成',
+                })
+            }
+            catch (err) {
                 globalThis.postMessage({
                     type: 'error',
                     data: null,
-                    message: 'not right template',
+                    message: err instanceof Error ? err.message : '读取失败',
                 })
-                return
             }
-            allData = addOtherInfo(excelData)
-            globalThis.postMessage({
-                type: 'done',
-                data: allData,
-                message: '读取完成',
-            })
             break
         }
         default:
